@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mantenimientos - Servicios Públicos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
+        * { font-family: 'Poppins', sans-serif; }
+        .bg-primary { background-color: #4A9D22; }
+        .text-primary { color: #479d22; }
+        .loading { opacity: 0.6; pointer-events: none; }
+        .priority-alta { border-left: 4px solid #dc2626; }
+        .priority-media { border-left: 4px solid #d97706; }
+        .priority-baja { border-left: 4px solid #059669; }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    
+    <!-- Header -->
+    <div class="bg-primary text-white shadow-lg">
+        <div class="container mx-auto px-4 py-4">
+            <div class="flex justify-between items-center">
+                <div class="flex items-center space-x-3">
+                    <a href="dashboard-admin.html" class="flex items-center space-x-3">
+                        <div class="w-10 h-10 bg-white/20 rounded-lg flex items-center justify-center">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <h1 class="text-xl font-bold">Panel Admin</h1>
+                            <p class="text-green-100 text-xs">Servicios Públicos</p>
+                        </div>
+                    </a>
+                </div>
+                <a href="dashboard-admin.html" class="bg-white/20 hover:bg-white/30 px-4 py-2 rounded-lg transition">
+                    ← Volver al Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="container mx-auto px-4 py-8">
+        <div class="max-w-7xl mx-auto">
+            <!-- Header -->
+            <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
+                <div class="flex justify-between items-center mb-2">
+                    <h2 class="text-2xl font-bold text-gray-800">Gestión de Mantenimientos</h2>
+                    <div class="flex space-x-4">
+                        <span class="bg-red-100 text-red-800 px-3 py-1 rounded-full text-sm font-medium" id="badge-pendientes">
+                            Cargando...
+                        </span>
+                        <span class="bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full text-sm font-medium" id="badge-urgentes">
+                            Cargando...
+                        </span>
+                    </div>
+                </div>
+                <p class="text-gray-600">Programe y gestione los mantenimientos de los servicios públicos</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+                <!-- Panel Principal -->
+                <div class="lg:col-span-3">
+                    <!-- Estadísticas Rápidas -->
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                        <div class="bg-white rounded-xl shadow-lg p-4">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <p class="text-gray-500 text-sm">Pendientes</p>
+                                    <p class="text-2xl font-bold text-gray-800" id="stat-pendientes">0</p>
+                                </div>
+                                <div class="bg-red-100 p-2 rounded-lg">
+                                    <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                                    </svg>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-xl shadow-lg p-4">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <p class="text-gray-500 text-sm">En Progreso</p>
+                                    <p class="text-2xl font-bold text-gray-800" id="stat-progreso">0</p>
+                                </div>
+                                <div class="bg-yellow-100 p-2 rounded-lg">
+                                    <svg class="w-6 h-6 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                    </svg>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-xl shadow-lg p-4">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <p class="text-gray-500 text-sm">Completados</p>
+                                    <p class="text-2xl font-bold text-gray-800" id="stat-completados">0</p>
+                                </div>
+                                <div class="bg-green-100 p-2 rounded-lg">
+                                    <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                    </svg>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-xl shadow-lg p-4">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <p class="text-gray-500 text-sm">Atrasados</p>
+                                    <p class="text-2xl font-bold text-gray-800" id="stat-atrasados">0</p>
+                                </div>
+                                <div class="bg-orange-100 p-2 rounded-lg">
+                                    <svg class="w-6 h-6 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                    </svg>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Lista de Mantenimientos -->
+                    <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-xl font-bold text-gray-800">Mantenimientos Programados</h3>
+                            <div class="flex space-x-2">
+                                <select id="filtro-estado" onchange="filtrarMantenimientos()" 
+                                    class="border border-gray-300 rounded-lg px-3 py-2 text-sm">
+                                    <option value="todos">Todos los estados</option>
+                                    <option value="pendiente">Pendientes</option>
+                                    <option value="en_progreso">En Progreso</option>
+                                    <option value="completado">Completados</option>
+                                    <option value="cancelado">Cancelados</option>
+                                </select>
+                                <button onclick="mostrarModalNuevoMantenimiento()" 
+                                    class="bg-primary hover:bg-green-700 text-white px-4 py-2 rounded-lg font-semibold transition flex items-center space-x-2">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                                    </svg>
+                                    <span>Nuevo Mantenimiento</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="lista-mantenimientos" class="space-y-4">
+                            <div class="text-center py-8">
+                                <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
+                                <p class="text-gray-500 mt-2">Cargando mantenimientos...</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Gráfico de Mantenimientos -->
+                    <div class="bg-white rounded-xl shadow-lg p-6">
+                        <h3 class="text-xl font-bold text-gray-800 mb-4">Estadísticas de Mantenimientos</h3>
+                        <div class="chart-container" style="height: 300px;">
+                            <canvas id="mantenimientosChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Panel Lateral -->
+                <div class="space-y-6">
+                    <!-- Mantenimientos Urgentes -->
+                    <div class="bg-white rounded-xl shadow-lg p-6">
+                        <h3 class="text-xl font-bold text-gray-800 mb-4">Mantenimientos Urgentes</h3>
+                        <div id="mantenimientos-urgentes" class="space-y-3">
+                            <div class="text-center py-4">
+                                <div class="animate-spin rounded-full h-6 w-6 border-b-2 border-primary mx-auto"></div>
+                                <p class="text-gray-500 mt-2">Cargando...</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tipos de Mantenimiento -->
+                    <div class="bg-white rounded-xl shadow-lg p-6">
+                        <h3 class="text-xl font-bold text-gray-800 mb-4">Tipos de Mantenimiento</h3>
+                        <div id="tipos-mantenimiento" class="space-y-3">
+                            <div class="text-center py-4">
+                                <div class="animate-spin rounded-full h-6 w-6 border-b-2 border-primary mx-auto"></div>
+                                <p class="text-gray-500 mt-2">Cargando tipos...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Nuevo Mantenimiento -->
+    <div id="modal-nuevo-mantenimiento" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+        <div class="bg-white rounded-xl p-6 max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold text-gray-800">Programar Nuevo Mantenimiento</h3>
+                <button onclick="cerrarModal()" class="text-gray-500 hover:text-gray-700">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <form id="form-nuevo-mantenimiento" class="space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Tipo de Mantenimiento *
+                        </label>
+                        <select id="tipo_mantenimiento_id" name="tipo_mantenimiento_id" required
+                            class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                            <option value="">Seleccione un tipo</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Cliente *
+                        </label>
+                        <select id="cliente_id" name="cliente_id" required
+                            class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                            <option value="">Seleccione un cliente</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Fecha Programada *
+                        </label>
+                        <input type="date" id="fecha_programada" name="fecha_programada" required
+                            class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Prioridad *
+                        </label>
+                        <select id="prioridad" name="prioridad" required
+                            class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                            <option value="baja">Baja</option>
+                            <option value="media" selected>Media</option>
+                            <option value="alta">Alta</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Descripción *
+                    </label>
+                    <textarea id="descripcion" name="descripcion" rows="3" required
+                        class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 resize-none"
+                        placeholder="Describa el mantenimiento a realizar..."></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Técnico Asignado
+                    </label>
+                    <input type="text" id="tecnico_asignado" name="tecnico_asignado"
+                        class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                        placeholder="Nombre del técnico responsable">
+                </div>
+
+                <div class="flex space-x-4 pt-4 border-t border-gray-200">
+                    <button type="submit" 
+                        class="flex-1 bg-primary hover:bg-green-700 text-white py-3 px-6 rounded-lg font-semibold transition">
+                        Programar Mantenimiento
+                    </button>
+                    <button type="button" onclick="cerrarModal()"
+                        class="flex-1 bg-gray-500 hover:bg-gray-600 text-white py-3 px-6 rounded-lg font-semibold transition">
+                        Cancelar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Detalles Mantenimiento -->
+    <div id="modal-detalles-mantenimiento" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+        <div class="bg-white rounded-xl p-6 max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold text-gray-800">Detalles del Mantenimiento</h3>
+                <button onclick="cerrarModalDetalles()" class="text-gray-500 hover:text-gray-700">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            <div id="contenido-detalles">
+                <!-- Contenido dinámico -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+        <div class="bg-white rounded-lg p-6 flex items-center space-x-4">
+            <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+            <span class="text-gray-700" id="loading-text">Procesando...</span>
+        </div>
+    </div>
+
+    <script>
+        // Configuración de Supabase
+        const SUPABASE_URL = "https://jgrjgrpywtaeotuzqbsa.supabase.co";
+        const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpncmpncnB5d3RhZW90dXpxYnNhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQzMTg4ODIsImV4cCI6MjA3OTg5NDg4Mn0.VN0U5ul6_LgyjS_oKzuMHrHfGF_i82NDXcM3y_gzX-g";
+
+        // Inicializar Supabase
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        // Variables globales
+        let mantenimientosChart;
+        let todosMantenimientos = [];
+
+        // Inicializar la página
+        document.addEventListener('DOMContentLoaded', function() {
+            cargarDatosIniciales();
+            configurarFechaMinima();
+        });
+
+        // Configurar fecha mínima (hoy)
+        function configurarFechaMinima() {
+            const hoy = new Date().toISOString().split('T')[0];
+            document.getElementById('fecha_programada').min = hoy;
+            document.getElementById('fecha_programada').value = hoy;
+        }
+
+        // Cargar todos los datos iniciales
+        async function cargarDatosIniciales() {
+            try {
+                setLoading(true);
+                await Promise.all([
+                    cargarEstadisticas(),
+                    cargarMantenimientos(),
+                    cargarTiposMantenimiento(),
+                    cargarClientes(),
+                    cargarMantenimientosUrgentes()
+                ]);
+                inicializarGrafico();
+            } catch (error) {
+                console.error('Error cargando datos iniciales:', error);
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        // Cargar estadísticas
+        async function cargarEstadisticas() {
+            try {
+                const { data: mantenimientos, error } = await supabase
+                    .from('mantenimientos')
+                    .select('*');
+
+                if (error) throw error;
+
+                const hoy = new Date().toISOString().split('T')[0];
+                
+                let pendientes = 0;
+                let enProgreso = 0;
+                let completados = 0;
+                let atrasados = 0;
+
+                mantenimientos.forEach(mantenimiento => {
+                    switch(mantenimiento.estado) {
+                        case 'pendiente':
+                            pendientes++;
+                            if (mantenimiento.fecha_programada < hoy) {
+                                atrasados++;
+                            }
+                            break;
+                        case 'en_progreso':
+                            enProgreso++;
+                            break;
+                        case 'completado':
+                            completados++;
+                            break;
+                    }
+                });
+
+                document.getElementById('stat-pendientes').textContent = pendientes;
+                document.getElementById('stat-progreso').textContent = enProgreso;
+                document.getElementById('stat-completados').textContent = completados;
+                document.getElementById('stat-atrasados').textContent = atrasados;
+
+                // Actualizar badges
+                document.getElementById('badge-pendientes').textContent = `${pendientes} Pendientes`;
+                document.getElementById('badge-urgentes').textContent = `${atrasados} Urgentes`;
+
+            } catch (error) {
+                console.error('Error cargando estadísticas:', error);
+            }
+        }
+
+        // Cargar mantenimientos
+        async function cargarMantenimientos() {
+            try {
+                // Primero cargar mantenimientos
+                const { data: mantenimientos, error } = await supabase
+                    .from('mantenimientos')
+                    .select('*')
+                    .order('fecha_programada', { ascending: true });
+
+                if (error) throw error;
+
+                // Cargar tipos de mantenimiento
+                const { data: tipos, error: errorTipos } = await supabase
+                    .from('tipos_mantenimiento')
+                    .select('*');
+
+                if (errorTipos) throw errorTipos;
+
+                // Cargar clientes
+                const { data: clientes, error: errorClientes } = await supabase
+                    .from('clientes')
+                    .select('*');
+
+                if (errorClientes) throw errorClientes;
+
+                // Combinar datos manualmente
+                const mantenimientosCombinados = mantenimientos.map(mantenimiento => {
+                    const tipo = tipos.find(t => t.id === mantenimiento.tipo_mantenimiento_id);
+                    const cliente = clientes.find(c => c.id === mantenimiento.cliente_id);
+                    
+                    return {
+                        ...mantenimiento,
+                        tipos_mantenimiento: tipo || { nombre: 'Tipo no encontrado' },
+                        clientes: cliente || { nombre: 'Cliente no encontrado', telefono: '', direccion: '' }
+                    };
+                });
+
+                todosMantenimientos = mantenimientosCombinados;
+                mostrarMantenimientos(todosMantenimientos);
+
+            } catch (error) {
+                console.error('Error cargando mantenimientos:', error);
+                document.getElementById('lista-mantenimientos').innerHTML = `
+                    <div class="text-center py-4 text-red-600">
+                        Error cargando mantenimientos: ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        // Cargar tipos de mantenimiento
+        async function cargarTiposMantenimiento() {
+            try {
+                const { data: tipos, error } = await supabase
+                    .from('tipos_mantenimiento')
+                    .select('*')
+                    .order('nombre');
+
+                if (error) throw error;
+
+                // Llenar select del modal
+                const selectTipo = document.getElementById('tipo_mantenimiento_id');
+                selectTipo.innerHTML = '<option value="">Seleccione un tipo</option>';
+                
+                tipos.forEach(tipo => {
+                    const option = document.createElement('option');
+                    option.value = tipo.id;
+                    option.textContent = tipo.nombre;
+                    selectTipo.appendChild(option);
+                });
+
+                // Mostrar en panel lateral
+                const container = document.getElementById('tipos-mantenimiento');
+                let html = '';
+                
+                if (!tipos || tipos.length === 0) {
+                    html = `
+                        <div class="text-center py-4 text-gray-500">
+                            No hay tipos de mantenimiento
+                        </div>
+                    `;
+                } else {
+                    tipos.forEach(tipo => {
+                        html += `
+                            <div class="p-3 bg-gray-50 rounded-lg">
+                                <div class="font-medium text-gray-800">${tipo.nombre}</div>
+                                <div class="text-sm text-gray-500">${tipo.descripcion || 'Sin descripción'}</div>
+                            </div>
+                        `;
+                    });
+                }
+
+                container.innerHTML = html;
+
+            } catch (error) {
+                console.error('Error cargando tipos de mantenimiento:', error);
+                document.getElementById('tipos-mantenimiento').innerHTML = `
+                    <div class="text-center py-4 text-red-600">
+                        Error cargando tipos: ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        // Cargar clientes para el select
+        async function cargarClientes() {
+            try {
+                const { data: clientes, error } = await supabase
+                    .from('clientes')
+                    .select('id, nombre')
+                    .eq('activo', true)
+                    .order('nombre');
+
+                if (error) throw error;
+
+                const selectCliente = document.getElementById('cliente_id');
+                selectCliente.innerHTML = '<option value="">Seleccione un cliente</option>';
+                
+                clientes.forEach(cliente => {
+                    const option = document.createElement('option');
+                    option.value = cliente.id;
+                    option.textContent = cliente.nombre;
+                    selectCliente.appendChild(option);
+                });
+
+            } catch (error) {
+                console.error('Error cargando clientes:', error);
+            }
+        }
+
+        // Cargar mantenimientos urgentes
+        async function cargarMantenimientosUrgentes() {
+            try {
+                const hoy = new Date().toISOString().split('T')[0];
+                
+                const { data: mantenimientos, error } = await supabase
+                    .from('mantenimientos')
+                    .select('*')
+                    .eq('estado', 'pendiente')
+                    .lt('fecha_programada', hoy)
+                    .order('fecha_programada', { ascending: true })
+                    .limit(5);
+
+                if (error) throw error;
+
+                // Cargar tipos y clientes para combinar
+                const { data: tipos, error: errorTipos } = await supabase
+                    .from('tipos_mantenimiento')
+                    .select('*');
+
+                const { data: clientes, error: errorClientes } = await supabase
+                    .from('clientes')
+                    .select('*');
+
+                const container = document.getElementById('mantenimientos-urgentes');
+                let html = '';
+
+                if (!mantenimientos || mantenimientos.length === 0) {
+                    html = `
+                        <div class="text-center py-4 text-gray-500">
+                            No hay mantenimientos urgentes
+                        </div>
+                    `;
+                } else {
+                    mantenimientos.forEach(mantenimiento => {
+                        const tipo = tipos.find(t => t.id === mantenimiento.tipo_mantenimiento_id);
+                        const cliente = clientes.find(c => c.id === mantenimiento.cliente_id);
+                        const fecha = new Date(mantenimiento.fecha_programada).toLocaleDateString('es-ES');
+                        const diasAtraso = Math.floor((new Date() - new Date(mantenimiento.fecha_programada)) / (1000 * 60 * 60 * 24));
+                        
+                        html += `
+                            <div class="p-3 bg-red-50 border border-red-200 rounded-lg">
+                                <div class="font-medium text-red-800">${tipo ? tipo.nombre : 'Tipo no encontrado'}</div>
+                                <div class="text-sm text-red-600">${cliente ? cliente.nombre : 'Cliente no encontrado'}</div>
+                                <div class="text-xs text-red-500 mt-1">Atrasado ${diasAtraso} días</div>
+                                <button onclick="cambiarEstadoMantenimiento(${mantenimiento.id}, 'en_progreso')" 
+                                    class="w-full mt-2 bg-red-600 text-white py-1 px-3 rounded text-sm hover:bg-red-700">
+                                    Iniciar Mantenimiento
+                                </button>
+                            </div>
+                        `;
+                    });
+                }
+
+                container.innerHTML = html;
+
+            } catch (error) {
+                console.error('Error cargando mantenimientos urgentes:', error);
+            }
+        }
+
+        // Mostrar mantenimientos en la lista
+        function mostrarMantenimientos(mantenimientos) {
+            const container = document.getElementById('lista-mantenimientos');
+            
+            if (!mantenimientos || mantenimientos.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 text-gray-500">
+                        <svg class="w-12 h-12 mx-auto text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                        <p class="mt-2">No hay mantenimientos programados</p>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = '';
+            mantenimientos.forEach(mantenimiento => {
+                const fechaProgramada = new Date(mantenimiento.fecha_programada).toLocaleDateString('es-ES');
+                const fechaRealizacion = mantenimiento.fecha_realizacion ? 
+                    new Date(mantenimiento.fecha_realizacion).toLocaleDateString('es-ES') : 'No realizada';
+                
+                // Determinar clase de prioridad
+                let priorityClass = 'priority-media';
+                if (mantenimiento.prioridad === 'alta') priorityClass = 'priority-alta';
+                if (mantenimiento.prioridad === 'baja') priorityClass = 'priority-baja';
+
+                // Determinar badge de estado
+                let estadoBadge = '';
+                switch(mantenimiento.estado) {
+                    case 'pendiente':
+                        estadoBadge = '<span class="bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full text-xs">Pendiente</span>';
+                        break;
+                    case 'en_progreso':
+                        estadoBadge = '<span class="bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-xs">En Progreso</span>';
+                        break;
+                    case 'completado':
+                        estadoBadge = '<span class="bg-green-100 text-green-800 px-2 py-1 rounded-full text-xs">Completado</span>';
+                        break;
+                    case 'cancelado':
+                        estadoBadge = '<span class="bg-red-100 text-red-800 px-2 py-1 rounded-full text-xs">Cancelado</span>';
+                        break;
+                }
+
+                html += `
+                    <div class="bg-white border-2 border-gray-100 rounded-lg p-4 ${priorityClass} hover:shadow-md transition">
+                        <div class="flex justify-between items-start mb-2">
+                            <div>
+                                <h4 class="font-semibold text-gray-800">${mantenimiento.tipos_mantenimiento.nombre}</h4>
+                                <p class="text-sm text-gray-600">${mantenimiento.clientes.nombre}</p>
+                            </div>
+                            ${estadoBadge}
+                        </div>
+                        
+                        <p class="text-sm text-gray-700 mb-3">${mantenimiento.descripcion}</p>
+                        
+                        <div class="flex justify-between items-center text-sm text-gray-500">
+                            <div>
+                                <span class="font-medium">Programado:</span> ${fechaProgramada}
+                            </div>
+                            <div class="flex space-x-2">
+                                <button onclick="verDetallesMantenimiento(${mantenimiento.id})" 
+                                    class="text-primary hover:text-green-700 font-medium">
+                                    Ver Detalles
+                                </button>
+                                ${mantenimiento.estado === 'pendiente' ? `
+                                    <button onclick="cambiarEstadoMantenimiento(${mantenimiento.id}, 'en_progreso')" 
+                                        class="text-blue-600 hover:text-blue-800 font-medium">
+                                        Iniciar
+                                    </button>
+                                ` : ''}
+                                ${mantenimiento.estado === 'en_progreso' ? `
+                                    <button onclick="cambiarEstadoMantenimiento(${mantenimiento.id}, 'completado')" 
+                                        class="text-green-600 hover:text-green-800 font-medium">
+                                        Completar
+                                    </button>
+                                ` : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        // Filtrar mantenimientos
+        function filtrarMantenimientos() {
+            const filtro = document.getElementById('filtro-estado').value;
+            
+            if (filtro === 'todos') {
+                mostrarMantenimientos(todosMantenimientos);
+            } else {
+                const filtrados = todosMantenimientos.filter(m => m.estado === filtro);
+                mostrarMantenimientos(filtrados);
+            }
+        }
+
+        // Inicializar gráfico
+        function inicializarGrafico() {
+            const ctx = document.getElementById('mantenimientosChart').getContext('2d');
+            
+            // Contar por estado para el gráfico
+            const conteoPorEstado = {
+                pendiente: todosMantenimientos.filter(m => m.estado === 'pendiente').length,
+                en_progreso: todosMantenimientos.filter(m => m.estado === 'en_progreso').length,
+                completado: todosMantenimientos.filter(m => m.estado === 'completado').length,
+                cancelado: todosMantenimientos.filter(m => m.estado === 'cancelado').length
+            };
+
+            if (mantenimientosChart) {
+                mantenimientosChart.destroy();
+            }
+
+            mantenimientosChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Pendientes', 'En Progreso', 'Completados', 'Cancelados'],
+                    datasets: [{
+                        data: [
+                            conteoPorEstado.pendiente,
+                            conteoPorEstado.en_progreso,
+                            conteoPorEstado.completado,
+                            conteoPorEstado.cancelado
+                        ],
+                        backgroundColor: [
+                            '#fbbf24',
+                            '#3b82f6',
+                            '#10b981',
+                            '#ef4444'
+                        ],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        }
+
+        // Funciones de modal
+        function mostrarModalNuevoMantenimiento() {
+            document.getElementById('modal-nuevo-mantenimiento').classList.remove('hidden');
+        }
+
+        function cerrarModal() {
+            document.getElementById('modal-nuevo-mantenimiento').classList.add('hidden');
+            document.getElementById('form-nuevo-mantenimiento').reset();
+            configurarFechaMinima();
+        }
+
+        function cerrarModalDetalles() {
+            document.getElementById('modal-detalles-mantenimiento').classList.add('hidden');
+        }
+
+        // Cambiar estado de mantenimiento
+        async function cambiarEstadoMantenimiento(id, nuevoEstado) {
+            try {
+                setLoading(true, 'Actualizando estado...');
+
+                const datosActualizacion = { estado: nuevoEstado };
+                
+                if (nuevoEstado === 'completado') {
+                    datosActualizacion.fecha_realizacion = new Date().toISOString().split('T')[0];
+                }
+
+                const { error } = await supabase
+                    .from('mantenimientos')
+                    .update(datosActualizacion)
+                    .eq('id', id);
+
+                if (error) throw error;
+
+                // Recargar datos
+                await cargarDatosIniciales();
+                
+                alert(`Mantenimiento ${nuevoEstado === 'en_progreso' ? 'iniciado' : 'completado'} exitosamente`);
+
+            } catch (error) {
+                console.error('Error cambiando estado:', error);
+                alert(`Error: ${error.message}`);
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        // Ver detalles del mantenimiento
+        async function verDetallesMantenimiento(id) {
+            try {
+                setLoading(true, 'Cargando detalles...');
+
+                const { data: mantenimiento, error } = await supabase
+                    .from('mantenimientos')
+                    .select('*')
+                    .eq('id', id)
+                    .single();
+
+                if (error) throw error;
+
+                // Cargar datos relacionados
+                const { data: tipo, error: errorTipo } = await supabase
+                    .from('tipos_mantenimiento')
+                    .select('*')
+                    .eq('id', mantenimiento.tipo_mantenimiento_id)
+                    .single();
+
+                const { data: cliente, error: errorCliente } = await supabase
+                    .from('clientes')
+                    .select('*')
+                    .eq('id', mantenimiento.cliente_id)
+                    .single();
+
+                const fechaProgramada = new Date(mantenimiento.fecha_programada).toLocaleDateString('es-ES');
+                const fechaRealizacion = mantenimiento.fecha_realizacion ? 
+                    new Date(mantenimiento.fecha_realizacion).toLocaleDateString('es-ES') : 'No realizada';
+                const fechaCreacion = new Date(mantenimiento.created_at).toLocaleDateString('es-ES');
+
+                let estadoColor = 'text-gray-600';
+                switch(mantenimiento.estado) {
+                    case 'pendiente': estadoColor = 'text-yellow-600'; break;
+                    case 'en_progreso': estadoColor = 'text-blue-600'; break;
+                    case 'completado': estadoColor = 'text-green-600'; break;
+                    case 'cancelado': estadoColor = 'text-red-600'; break;
+                }
+
+                let prioridadColor = 'text-gray-600';
+                switch(mantenimiento.prioridad) {
+                    case 'alta': prioridadColor = 'text-red-600'; break;
+                    case 'media': prioridadColor = 'text-yellow-600'; break;
+                    case 'baja': prioridadColor = 'text-green-600'; break;
+                }
+
+                const contenido = `
+                    <div class="space-y-4">
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="font-semibold text-gray-700">Tipo de Mantenimiento:</label>
+                                <p class="text-gray-900">${tipo ? tipo.nombre : 'Tipo no encontrado'}</p>
+                            </div>
+                            <div>
+                                <label class="font-semibold text-gray-700">Estado:</label>
+                                <p class="${estadoColor} font-medium">${mantenimiento.estado.charAt(0).toUpperCase() + mantenimiento.estado.slice(1)}</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="font-semibold text-gray-700">Cliente:</label>
+                                <p class="text-gray-900">${cliente ? cliente.nombre : 'Cliente no encontrado'}</p>
+                                <p class="text-sm text-gray-600">${cliente ? cliente.telefono : ''}</p>
+                                <p class="text-sm text-gray-600">${cliente ? cliente.direccion : ''}</p>
+                            </div>
+                            <div>
+                                <label class="font-semibold text-gray-700">Prioridad:</label>
+                                <p class="${prioridadColor} font-medium">${mantenimiento.prioridad.charAt(0).toUpperCase() + mantenimiento.prioridad.slice(1)}</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="font-semibold text-gray-700">Fecha Programada:</label>
+                                <p class="text-gray-900">${fechaProgramada}</p>
+                            </div>
+                            <div>
+                                <label class="font-semibold text-gray-700">Fecha de Realización:</label>
+                                <p class="text-gray-900">${fechaRealizacion}</p>
+                            </div>
+                        </div>
+
+                        ${mantenimiento.tecnico_asignado ? `
+                            <div>
+                                <label class="font-semibold text-gray-700">Técnico Asignado:</label>
+                                <p class="text-gray-900">${mantenimiento.tecnico_asignado}</p>
+                            </div>
+                        ` : ''}
+
+                        <div>
+                            <label class="font-semibold text-gray-700">Descripción:</label>
+                            <p class="text-gray-900 whitespace-pre-wrap">${mantenimiento.descripcion}</p>
+                        </div>
+
+                        ${mantenimiento.observaciones ? `
+                            <div>
+                                <label class="font-semibold text-gray-700">Observaciones:</label>
+                                <p class="text-gray-900 whitespace-pre-wrap">${mantenimiento.observaciones}</p>
+                            </div>
+                        ` : ''}
+
+                        <div class="pt-4 border-t border-gray-200">
+                            <p class="text-sm text-gray-500">Creado el ${fechaCreacion}</p>
+                        </div>
+                    </div>
+                `;
+
+                document.getElementById('contenido-detalles').innerHTML = contenido;
+                document.getElementById('modal-detalles-mantenimiento').classList.remove('hidden');
+
+            } catch (error) {
+                console.error('Error cargando detalles:', error);
+                alert(`Error: ${error.message}`);
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        // Manejar nuevo mantenimiento
+        document.getElementById('form-nuevo-mantenimiento').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const formData = new FormData(e.target);
+            const datos = {
+                tipo_mantenimiento_id: parseInt(formData.get('tipo_mantenimiento_id')),
+                cliente_id: parseInt(formData.get('cliente_id')),
+                fecha_programada: formData.get('fecha_programada'),
+                prioridad: formData.get('prioridad'),
+                descripcion: formData.get('descripcion'),
+                tecnico_asignado: formData.get('tecnico_asignado') || null,
+                estado: 'pendiente'
+            };
+
+            try {
+                setLoading(true, 'Programando mantenimiento...');
+
+                const { error } = await supabase
+                    .from('mantenimientos')
+                    .insert([datos]);
+
+                if (error) throw error;
+
+                alert('Mantenimiento programado exitosamente');
+                cerrarModal();
+                await cargarDatosIniciales();
+
+            } catch (error) {
+                console.error('Error programando mantenimiento:', error);
+                alert(`Error: ${error.message}`);
+            } finally {
+                setLoading(false);
+            }
+        });
+
+        // Funciones de utilidad
+        function setLoading(loading, texto = 'Procesando...') {
+            if (loading) {
+                document.getElementById('loading-overlay').classList.remove('hidden');
+                document.getElementById('loading-text').textContent = texto;
+                document.body.classList.add('loading');
+            } else {
+                document.getElementById('loading-overlay').classList.add('hidden');
+                document.body.classList.remove('loading');
+            }
+        }
+
+        // Cerrar modales con ESC
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                cerrarModal();
+                cerrarModalDetalles();
+            }
+        });
+
+        // Función para crear tablas si no existen
+        async function crearTablasSiNoExisten() {
+            try {
+                // Crear tabla de tipos de mantenimiento
+                const { error: errorTipos } = await supabase
+                    .from('tipos_mantenimiento')
+                    .insert([
+                        {
+                            nombre: 'Mantenimiento Preventivo',
+                            descripcion: 'Mantenimiento programado para prevenir fallos'
+                        },
+                        {
+                            nombre: 'Mantenimiento Correctivo',
+                            descripcion: 'Reparación de fallos existentes'
+                        },
+                        {
+                            nombre: 'Mantenimiento Predictivo',
+                            descripcion: 'Basado en condiciones y monitoreo'
+                        }
+                    ])
+                    .select();
+
+                // Crear tabla de mantenimientos con algunos datos de ejemplo
+                const { data: clientes } = await supabase
+                    .from('clientes')
+                    .select('id')
+                    .limit(3);
+
+                if (clientes && clientes.length > 0) {
+                    const { error: errorMantenimientos } = await supabase
+                        .from('mantenimientos')
+                        .insert([
+                            {
+                                tipo_mantenimiento_id: 1,
+                                cliente_id: clientes[0].id,
+                                fecha_programada: '2024-01-15',
+                                prioridad: 'alta',
+                                descripcion: 'Revisión general del sistema de agua',
+                                estado: 'pendiente'
+                            },
+                            {
+                                tipo_mantenimiento_id: 2,
+                                cliente_id: clientes[1].id,
+                                fecha_programada: '2024-01-10',
+                                prioridad: 'media',
+                                descripcion: 'Reparación de fuga en tubería principal',
+                                estado: 'en_progreso'
+                            }
+                        ]);
+                }
+
+                console.log('Tablas de mantenimiento creadas exitosamente');
+                
+            } catch (error) {
+                console.log('Las tablas ya existen o hay un error:', error.message);
+            }
+        }
+
+        // Ejecutar para crear tablas si es necesario (descomentar si necesitas crear datos de ejemplo)
+        // crearTablasSiNoExisten();
+    </script>
+</body>
+</html>

@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Configuraciones - Servicios Públicos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
+        * { font-family: 'Poppins', sans-serif; }
+        .bg-primary { background-color: #479d22; }
+        .text-primary { color: #479d22; }
+        .sidebar { transition: transform 0.3s ease; }
+        @media (max-width: 768px) {
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.open { transform: translateX(0); }
+            .main-content { margin-left: 0 !important; }
+        }
+        .active-menu { background-color: rgba(255,255,255,0.2) !important; }
+        .sidebar-group { margin-bottom: 1.5rem; }
+        .sidebar-title { 
+            color: rgba(255,255,255,0.7); 
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 0 1rem;
+            margin-bottom: 0.5rem;
+        }
+        .notification-badge {
+            position: absolute;
+            top: -2px;
+            right: -2px;
+            background: #ef4444;
+            color: white;
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            font-size: 0.7rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .config-section {
+            transition: all 0.3s ease;
+        }
+        .config-section.hidden {
+            display: none;
+        }
+        .tab-active {
+            background-color: #479d22;
+            color: white;
+        }
+        .toggle-checkbox:checked {
+            right: 0;
+            border-color: #479d22;
+        }
+        .toggle-checkbox:checked + .toggle-label {
+            background-color: #479d22;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    
+    <!-- Mobile Menu Button -->
+    <button onclick="toggleSidebar()" class="md:hidden fixed top-4 left-4 z-50 bg-primary text-white p-3 rounded-lg shadow-lg">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+        </svg>
+    </button>
+
+    <!-- Sidebar -->
+    <div id="sidebar" class="sidebar fixed top-0 left-0 h-full w-80 bg-primary text-white shadow-2xl z-40 overflow-y-auto">
+        <div class="p-6">
+            <div class="flex items-center justify-between mb-8">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-white/20 rounded-lg flex items-center justify-center">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold">Panel Admin</h1>
+                        <p class="text-green-100 text-xs">Configuraciones</p>
+                    </div>
+                </div>
+            </div>
+
+            <nav class="space-y-4">
+                <!-- Grupo Principal -->
+                <div class="sidebar-group">
+                    <div class="sidebar-title">Principal</div>
+                    <div class="space-y-1">
+                        <a href="dashboard-admin.html" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-white/10 transition">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
+                            </svg>
+                            <span>Dashboard Principal</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Grupo Configuración -->
+                <div class="sidebar-group">
+                    <div class="sidebar-title">Configuración</div>
+                    <div class="space-y-1">
+                        <a href="#" onclick="showSection('general')" id="menu-general" class="active-menu flex items-center space-x-3 p-3 rounded-lg hover:bg-white/10 transition">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                            </svg>
+                            <span>Configuración General</span>
+                        </a>
+                        <a href="#" onclick="showSection('servicios')" id="menu-servicios" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-white/10 transition">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+                            </svg>
+                            <span>Servicios y Tarifas</span>
+                        </a>
+                        <a href="#" onclick="showSection('backup')" id="menu-backup" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-white/10 transition">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10"></path>
+                            </svg>
+                            <span>Backup y Restauración</span>
+                        </a>
+                    </div>
+                </div>
+
+                <hr class="my-4 border-white/20">
+                
+                <a href="login.html" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-red-500/20 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+                    </svg>
+                    <span>Cerrar Sesión</span>
+                </a>
+            </nav>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content md:ml-80 p-4 md:p-8">
+        
+        <!-- Top Bar -->
+        <div class="bg-white rounded-xl shadow-lg p-4 mb-6 flex flex-wrap items-center justify-between">
+            <div>
+                <h2 class="text-2xl font-bold text-gray-800" id="page-title">Configuración General</h2>
+                <p class="text-gray-600 text-sm" id="page-subtitle">Configura los parámetros del sistema</p>
+            </div>
+            <div class="flex items-center space-x-4 mt-4 md:mt-0">
+                <button onclick="guardarConfiguraciones()" class="bg-primary hover:bg-green-700 text-white px-6 py-2 rounded-lg font-semibold transition flex items-center space-x-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                    </svg>
+                    <span>Guardar Cambios</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Loading State -->
+        <div id="loading-overlay" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+            <div class="bg-white rounded-lg p-6 flex items-center space-x-4">
+                <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+                <span class="text-gray-700" id="loading-text">Procesando...</span>
+            </div>
+        </div>
+
+        <!-- Tabs de Navegación -->
+        <div class="bg-white rounded-xl shadow-lg p-4 mb-6">
+            <div class="flex flex-wrap gap-2">
+                <button onclick="showSection('general')" id="tab-general" class="tab-active px-4 py-2 rounded-lg text-sm font-medium transition">
+                    General
+                </button>
+                <button onclick="showSection('servicios')" id="tab-servicios" class="px-4 py-2 rounded-lg text-sm font-medium bg-gray-100 hover:bg-gray-200 transition">
+                    Servicios y Tarifas
+                </button>
+                <button onclick="showSection('backup')" id="tab-backup" class="px-4 py-2 rounded-lg text-sm font-medium bg-gray-100 hover:bg-gray-200 transition">
+                    Backup
+                </button>
+            </div>
+        </div>
+
+        <!-- Sección de Configuración General -->
+        <div id="section-general" class="config-section space-y-6">
+            <!-- Información de la Empresa -->
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <h3 class="text-xl font-bold text-gray-800 mb-4">Información de la Empresa</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Nombre de la Empresa</label>
+                        <input type="text" id="empresa-nombre" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:border-primary focus:ring-1 focus:ring-primary" placeholder="Servicios Públicos Municipales">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">RUC/NIT</label>
+                        <input type="text" id="empresa-ruc" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:border-primary focus:ring-1 focus:ring-primary" placeholder="123456789-0">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Dirección</label>
+                        <input type="text" id="empresa-direccion" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:border-primary focus:ring-1 focus:ring-primary" placeholder="Calle Principal #123">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Teléfono</label>
+                        <input type="text" id="empresa-telefono" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:border-primary focus:ring-1 focus:ring-primary" placeholder="+57 123 456 7890">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                        <input type="email" id="empresa-email" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:border-primary focus:ring-1 focus:ring-primary" placeholder="contacto@empresa.com">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Configuración del Sistema -->
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <h3 class="text-xl font-bold text-gray-800 mb-4">Configuración del Sistema</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Moneda</label>
+                        <select id="sistema-moneda" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:border-primary focus:ring-1 focus:ring-primary">
+                            <option value="COP">Peso Colombiano (COP)</option>
+                            <option value="USD">Dólar Americano (USD)</option>
+                            <option value="EUR">Euro (EUR)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Zona Horaria</label>
+                        <select id="sistema-zona-horaria" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:border-primary focus:ring-1 focus:ring-primary">
+                            <option value="America/Bogota">Bogotá (UTC-5)</option>
+                            <option value="America/New_York">New York (UTC-5)</option>
+                            <option value="Europe/Madrid">Madrid (UTC+1)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Días de Gracia para Pagos</label>
+                        <input type="number" id="sistema-dias-gracia" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:border-primary focus:ring-1 focus:ring-primary" value="5" min="0" max="30">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Límite de Clientes por Página</label>
+                        <input type="number" id="sistema-limit-clientes" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:border-primary focus:ring-1 focus:ring-primary" value="50" min="10" max="200">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Configuración de Facturación -->
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <h3 class="text-xl font-bold text-gray-800 mb-4">Configuración de Facturación</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Prefijo de Facturas</label>
+                        <input type="text" id="facturacion-prefijo" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:border-primary focus:ring-1 focus:ring-primary" value="FAC" placeholder="FAC">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Número Inicial</label>
+                        <input type="number" id="facturacion-numero-inicial" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:border-primary focus:ring-1 focus:ring-primary" value="1000" min="1">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Formato de Factura</label>
+                        <select id="facturacion-formato" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:border-primary focus:ring-1 focus:ring-primary">
+                            <option value="estandar">Estándar</option>
+                            <option value="detallado">Detallado</option>
+                            <option value="simplificado">Simplificado</option>
+                        </select>
+                    </div>
+                    <div class="flex items-center">
+                        <input type="checkbox" id="facturacion-incluir-iva" class="w-4 h-4 text-primary rounded focus:ring-primary">
+                        <label for="facturacion-incluir-iva" class="ml-2 text-sm text-gray-700">Incluir IVA en facturas</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sección de Servicios y Tarifas -->
+        <div id="section-servicios" class="config-section hidden space-y-6">
+            <!-- Tarifas de Servicios -->
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <h3 class="text-xl font-bold text-gray-800 mb-4">Tarifas de Servicios</h3>
+                <div class="space-y-4">
+                    <!-- Servicio de Agua -->
+                    <div class="p-4 border border-gray-200 rounded-lg">
+                        <div class="flex justify-between items-center mb-3">
+                            <h4 class="font-semibold text-gray-800">Servicio de Agua</h4>
+                            <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs">Activo</span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Tarifa Base ($)</label>
+                                <input type="number" id="tarifa-agua-base" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:border-primary focus:ring-1 focus:ring-primary" value="85000" step="1000">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Tarifa por m³ Excedente ($)</label>
+                                <input type="number" id="tarifa-agua-excedente" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:border-primary focus:ring-1 focus:ring-primary" value="2500" step="100">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Límite m³ Incluido</label>
+                                <input type="number" id="tarifa-agua-limite" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:border-primary focus:ring-1 focus:ring-primary" value="20" min="1">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Servicio de Basura -->
+                    <div class="p-4 border border-gray-200 rounded-lg">
+                        <div class="flex justify-between items-center mb-3">
+                            <h4 class="font-semibold text-gray-800">Recolección de Basura</h4>
+                            <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs">Activo</span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Tarifa Mensual ($)</label>
+                                <input type="number" id="tarifa-basura-mensual" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:border-primary focus:ring-1 focus:ring-primary" value="45000" step="1000">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Frecuencia de Recolección</label>
+                                <select id="tarifa-basura-frecuencia" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:border-primary focus:ring-1 focus:ring-primary">
+                                    <option value="diaria">Diaria</option>
+                                    <option value="interdiaria">Interdiaria</option>
+                                    <option value="semanal" selected>Semanal</option>
+                                    <option value="quincenal">Quincenal</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Servicio de Alcantarillado -->
+                    <div class="p-4 border border-gray-200 rounded-lg">
+                        <div class="flex justify-between items-center mb-3">
+                            <h4 class="font-semibold text-gray-800">Alcantarillado</h4>
+                            <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs">Activo</span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Tarifa Mensual ($)</label>
+                                <input type="number" id="tarifa-alcantarillado-mensual" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:border-primary focus:ring-1 focus:ring-primary" value="65000" step="1000">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Porcentaje sobre Agua (%)</label>
+                                <input type="number" id="tarifa-alcantarillado-porcentaje" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:border-primary focus:ring-1 focus:ring-primary" value="80" min="0" max="100">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Impuestos y Recargos -->
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <h3 class="text-xl font-bold text-gray-800 mb-4">Impuestos y Recargos</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">IVA (%)</label>
+                        <input type="number" id="impuesto-iva" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:border-primary focus:ring-1 focus:ring-primary" value="19" min="0" max="100" step="0.1">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Interés por Mora Mensual (%)</label>
+                        <input type="number" id="recargo-mora-mensual" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:border-primary focus:ring-1 focus:ring-primary" value="2" min="0" max="20" step="0.1">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sección de Backup y Restauración -->
+        <div id="section-backup" class="config-section hidden space-y-6">
+            <!-- Backup Automático -->
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <h3 class="text-xl font-bold text-gray-800 mb-4">Backup Automático</h3>
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                        <div>
+                            <p class="font-medium text-gray-800">Backup Automático</p>
+                            <p class="text-sm text-gray-500">Realizar copias de seguridad automáticamente</p>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="backup-automatico" class="sr-only peer" checked>
+                            <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                        </label>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Frecuencia de Backup</label>
+                            <select id="backup-frecuencia" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:border-primary focus:ring-1 focus:ring-primary">
+                                <option value="diario">Diario</option>
+                                <option value="semanal" selected>Semanal</option>
+                                <option value="mensual">Mensual</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Hora del Backup</label>
+                            <input type="time" id="backup-hora" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:border-primary focus:ring-1 focus:ring-primary" value="02:00">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Ubicación de Backup</label>
+                        <select id="backup-ubicacion" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:border-primary focus:ring-1 focus:ring-primary">
+                            <option value="local">Almacenamiento Local</option>
+                            <option value="cloud">Nube (Google Drive)</option>
+                            <option value="ambos">Ambos</option>
+                        </select>
+                    </div>
+
+                    <div class="flex space-x-4 flex-wrap gap-2">
+                        <button onclick="realizarBackup()" class="bg-primary hover:bg-green-700 text-white px-6 py-2 rounded-lg font-semibold transition">
+                            Realizar Backup Ahora
+                        </button>
+                        <button onclick="descargarBackupActual()" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-semibold transition">
+                            Descargar Backup Actual
+                        </button>
+                        <button onclick="restaurarBackupDesdeArchivo()" class="bg-yellow-600 hover:bg-yellow-700 text-white px-6 py-2 rounded-lg font-semibold transition">
+                            Restaurar desde Archivo
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Historial de Backups -->
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <h3 class="text-xl font-bold text-gray-800 mb-4">Historial de Backups</h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-left text-gray-700">
+                        <thead class="text-xs text-gray-700 uppercase bg-gray-50">
+                            <tr>
+                                <th class="px-4 py-3">Fecha</th>
+                                <th class="px-4 py-3">Tipo</th>
+                                <th class="px-4 py-3">Tamaño</th>
+                                <th class="px-4 py-3">Estado</th>
+                                <th class="px-4 py-3">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-backups">
+                            <!-- Los backups se cargarán aquí dinámicamente -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuración de Supabase
+        const SUPABASE_URL = "https://jgrjgrpywtaeotuzqbsa.supabase.co";
+        const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpncmpncnB5d3RhZW90dXpxYnNhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQzMTg4ODIsImV4cCI6MjA3OTg5NDg4Mn0.VN0U5ul6_LgyjS_oKzuMHrHfGF_i82NDXcM3y_gzX-g";
+
+        // Inicializar Supabase
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        // Toggle sidebar on mobile
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+        }
+
+        // Mostrar sección específica
+        function showSection(section) {
+            // Ocultar todas las secciones
+            document.querySelectorAll('.config-section').forEach(el => {
+                el.classList.add('hidden');
+            });
+            
+            // Mostrar la sección seleccionada
+            document.getElementById('section-' + section).classList.remove('hidden');
+            
+            // Actualizar tabs activos
+            document.querySelectorAll('[id^="tab-"]').forEach(tab => {
+                tab.classList.remove('tab-active');
+                tab.classList.add('bg-gray-100', 'hover:bg-gray-200');
+            });
+            document.getElementById('tab-' + section).classList.add('tab-active');
+            document.getElementById('tab-' + section).classList.remove('bg-gray-100', 'hover:bg-gray-200');
+            
+            // Actualizar menú activo
+            document.querySelectorAll('nav a').forEach(el => {
+                el.classList.remove('active-menu');
+            });
+            document.getElementById('menu-' + section).classList.add('active-menu');
+            
+            // Actualizar título de página
+            const titles = {
+                'general': 'Configuración General',
+                'servicios': 'Servicios y Tarifas',
+                'backup': 'Backup y Restauración'
+            };
+            
+            const subtitles = {
+                'general': 'Configura los parámetros generales del sistema',
+                'servicios': 'Gestiona servicios, tarifas e impuestos',
+                'backup': 'Gestiona copias de seguridad del sistema'
+            };
+            
+            document.getElementById('page-title').textContent = titles[section];
+            document.getElementById('page-subtitle').textContent = subtitles[section];
+        }
+
+        // Función para mostrar/ocultar loading
+        function setLoading(loading, text = 'Procesando...') {
+            const overlay = document.getElementById('loading-overlay');
+            const loadingText = document.getElementById('loading-text');
+            
+            if (loading) {
+                loadingText.textContent = text;
+                overlay.classList.remove('hidden');
+            } else {
+                overlay.classList.add('hidden');
+            }
+        }
+
+        // Cargar configuraciones desde Supabase
+        async function cargarConfiguraciones() {
+            try {
+                setLoading(true, 'Cargando configuraciones...');
+                
+                console.log('Cargando configuraciones desde Supabase...');
+                
+                // Cargar configuración general
+                const { data: configGeneral, error } = await supabase
+                    .from('configuraciones')
+                    .select('*')
+                    .eq('tipo', 'general')
+                    .single();
+
+                if (configGeneral && !error) {
+                    console.log('Configuración general cargada:', configGeneral);
+                    const config = configGeneral.configuracion;
+                    
+                    // Llenar formularios con datos existentes
+                    document.getElementById('empresa-nombre').value = config.empresa_nombre || '';
+                    document.getElementById('empresa-ruc').value = config.empresa_ruc || '';
+                    document.getElementById('empresa-direccion').value = config.empresa_direccion || '';
+                    document.getElementById('empresa-telefono').value = config.empresa_telefono || '';
+                    document.getElementById('empresa-email').value = config.empresa_email || '';
+                    document.getElementById('sistema-moneda').value = config.sistema_moneda || 'COP';
+                    document.getElementById('sistema-zona-horaria').value = config.sistema_zona_horaria || 'America/Bogota';
+                    document.getElementById('sistema-dias-gracia').value = config.sistema_dias_gracia || 5;
+                    document.getElementById('sistema-limit-clientes').value = config.sistema_limit_clientes || 50;
+                    document.getElementById('facturacion-prefijo').value = config.facturacion_prefijo || 'FAC';
+                    document.getElementById('facturacion-numero-inicial').value = config.facturacion_numero_inicial || 1000;
+                    document.getElementById('facturacion-formato').value = config.facturacion_formato || 'estandar';
+                    document.getElementById('facturacion-incluir-iva').checked = config.facturacion_incluir_iva || false;
+                } else {
+                    console.log('No hay configuración general, usando valores por defecto');
+                }
+
+                // Cargar tarifas de servicios
+                const { data: configServicios, error: errorServicios } = await supabase
+                    .from('configuraciones')
+                    .select('*')
+                    .eq('tipo', 'servicios')
+                    .single();
+
+                if (configServicios && !errorServicios) {
+                    console.log('Configuración de servicios cargada:', configServicios);
+                    const tarifas = configServicios.configuracion;
+                    
+                    document.getElementById('tarifa-agua-base').value = tarifas.agua_base || 85000;
+                    document.getElementById('tarifa-agua-excedente').value = tarifas.agua_excedente || 2500;
+                    document.getElementById('tarifa-agua-limite').value = tarifas.agua_limite || 20;
+                    document.getElementById('tarifa-basura-mensual').value = tarifas.basura_mensual || 45000;
+                    document.getElementById('tarifa-basura-frecuencia').value = tarifas.basura_frecuencia || 'semanal';
+                    document.getElementById('tarifa-alcantarillado-mensual').value = tarifas.alcantarillado_mensual || 65000;
+                    document.getElementById('tarifa-alcantarillado-porcentaje').value = tarifas.alcantarillado_porcentaje || 80;
+                    document.getElementById('impuesto-iva').value = tarifas.iva || 19;
+                    document.getElementById('recargo-mora-mensual').value = tarifas.mora_mensual || 2;
+                } else {
+                    console.log('No hay configuración de servicios, usando valores por defecto');
+                }
+
+                // Cargar configuración de backup
+                const { data: configBackup, error: errorBackup } = await supabase
+                    .from('configuraciones')
+                    .select('*')
+                    .eq('tipo', 'backup')
+                    .single();
+
+                if (configBackup && !errorBackup) {
+                    console.log('Configuración de backup cargada:', configBackup);
+                    const backup = configBackup.configuracion;
+                    
+                    document.getElementById('backup-automatico').checked = backup.automatico || false;
+                    document.getElementById('backup-frecuencia').value = backup.frecuencia || 'semanal';
+                    document.getElementById('backup-hora').value = backup.hora || '02:00';
+                    document.getElementById('backup-ubicacion').value = backup.ubicacion || 'local';
+                }
+
+                // Cargar historial de backups
+                await cargarHistorialBackups();
+
+            } catch (error) {
+                console.error('Error cargando configuraciones:', error);
+                alert('Error al cargar las configuraciones: ' + error.message);
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        // Guardar todas las configuraciones - VERSIÓN MEJORADA
+        async function guardarConfiguraciones() {
+            try {
+                setLoading(true, 'Guardando configuraciones...');
+                
+                console.log('Guardando configuraciones en Supabase...');
+                
+                // Preparar configuración general
+                const configGeneral = {
+                    empresa_nombre: document.getElementById('empresa-nombre').value,
+                    empresa_ruc: document.getElementById('empresa-ruc').value,
+                    empresa_direccion: document.getElementById('empresa-direccion').value,
+                    empresa_telefono: document.getElementById('empresa-telefono').value,
+                    empresa_email: document.getElementById('empresa-email').value,
+                    sistema_moneda: document.getElementById('sistema-moneda').value,
+                    sistema_zona_horaria: document.getElementById('sistema-zona-horaria').value,
+                    sistema_dias_gracia: parseInt(document.getElementById('sistema-dias-gracia').value) || 5,
+                    sistema_limit_clientes: parseInt(document.getElementById('sistema-limit-clientes').value) || 50,
+                    facturacion_prefijo: document.getElementById('facturacion-prefijo').value,
+                    facturacion_numero_inicial: parseInt(document.getElementById('facturacion-numero-inicial').value) || 1000,
+                    facturacion_formato: document.getElementById('facturacion-formato').value,
+                    facturacion_incluir_iva: document.getElementById('facturacion-incluir-iva').checked
+                };
+
+                console.log('Configuración general a guardar:', configGeneral);
+
+                // Guardar configuración general
+                const { data: dataGeneral, error: errorGeneral } = await supabase
+                    .from('configuraciones')
+                    .upsert({
+                        tipo: 'general',
+                        configuracion: configGeneral,
+                        actualizado_en: new Date().toISOString()
+                    }, {
+                        onConflict: 'tipo'
+                    });
+
+                if (errorGeneral) {
+                    console.error('Error guardando configuración general:', errorGeneral);
+                    throw new Error(`Configuración general: ${errorGeneral.message}`);
+                }
+
+                // Preparar configuración de servicios
+                const configServicios = {
+                    agua_base: parseInt(document.getElementById('tarifa-agua-base').value) || 85000,
+                    agua_excedente: parseInt(document.getElementById('tarifa-agua-excedente').value) || 2500,
+                    agua_limite: parseInt(document.getElementById('tarifa-agua-limite').value) || 20,
+                    basura_mensual: parseInt(document.getElementById('tarifa-basura-mensual').value) || 45000,
+                    basura_frecuencia: document.getElementById('tarifa-basura-frecuencia').value,
+                    alcantarillado_mensual: parseInt(document.getElementById('tarifa-alcantarillado-mensual').value) || 65000,
+                    alcantarillado_porcentaje: parseInt(document.getElementById('tarifa-alcantarillado-porcentaje').value) || 80,
+                    iva: parseFloat(document.getElementById('impuesto-iva').value) || 19,
+                    mora_mensual: parseFloat(document.getElementById('recargo-mora-mensual').value) || 2
+                };
+
+                console.log('Configuración de servicios a guardar:', configServicios);
+
+                // Guardar configuración de servicios
+                const { data: dataServicios, error: errorServicios } = await supabase
+                    .from('configuraciones')
+                    .upsert({
+                        tipo: 'servicios',
+                        configuracion: configServicios,
+                        actualizado_en: new Date().toISOString()
+                    }, {
+                        onConflict: 'tipo'
+                    });
+
+                if (errorServicios) {
+                    console.error('Error guardando configuración de servicios:', errorServicios);
+                    throw new Error(`Servicios y tarifas: ${errorServicios.message}`);
+                }
+
+                // Preparar configuración de backup
+                const configBackup = {
+                    automatico: document.getElementById('backup-automatico').checked,
+                    frecuencia: document.getElementById('backup-frecuencia').value,
+                    hora: document.getElementById('backup-hora').value,
+                    ubicacion: document.getElementById('backup-ubicacion').value
+                };
+
+                console.log('Configuración de backup a guardar:', configBackup);
+
+                // Guardar configuración de backup
+                const { data: dataBackup, error: errorBackup } = await supabase
+                    .from('configuraciones')
+                    .upsert({
+                        tipo: 'backup',
+                        configuracion: configBackup,
+                        actualizado_en: new Date().toISOString()
+                    }, {
+                        onConflict: 'tipo'
+                    });
+
+                if (errorBackup) {
+                    console.error('Error guardando configuración de backup:', errorBackup);
+                    throw new Error(`Backup: ${errorBackup.message}`);
+                }
+
+                console.log('Todas las configuraciones guardadas correctamente');
+                alert('✅ Configuraciones guardadas correctamente');
+
+            } catch (error) {
+                console.error('Error guardando configuraciones:', error);
+                alert('❌ Error al guardar las configuraciones: ' + error.message);
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        // Cargar historial de backups - VERSIÓN MEJORADA
+        async function cargarHistorialBackups() {
+            try {
+                // Verificar si la tabla existe primero
+                const { error: checkError } = await supabase
+                    .from('backups')
+                    .select('id')
+                    .limit(1);
+
+                if (checkError && checkError.message.includes('table')) {
+                    console.log('La tabla backups no existe, mostrando mensaje informativo');
+                    const container = document.getElementById('tabla-backups');
+                    container.innerHTML = `
+                        <tr>
+                            <td colspan="5" class="px-4 py-8 text-center text-yellow-600">
+                                ⚠️ La tabla de backups no está configurada en la base de datos
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+
+                const { data: backups, error } = await supabase
+                    .from('backups')
+                    .select('*')
+                    .order('fecha_creacion', { ascending: false })
+                    .limit(10);
+
+                if (error) throw error;
+
+                const container = document.getElementById('tabla-backups');
+                let html = '';
+
+                if (backups && backups.length > 0) {
+                    backups.forEach(backup => {
+                        const fecha = new Date(backup.fecha_creacion).toLocaleString('es-ES');
+                        const estado = backup.estado === 'completado' ? 
+                            '<span class="px-2 py-1 bg-green-100 text-green-800 rounded-full text-xs">Completado</span>' :
+                            '<span class="px-2 py-1 bg-red-100 text-red-800 rounded-full text-xs">Error</span>';
+
+                        html += `
+                            <tr class="border-b hover:bg-gray-50">
+                                <td class="px-4 py-3">${fecha}</td>
+                                <td class="px-4 py-3">
+                                    <span class="px-2 py-1 bg-gray-100 text-gray-800 rounded text-xs">${backup.tipo}</span>
+                                </td>
+                                <td class="px-4 py-3">${backup.tamaño || 'N/A'}</td>
+                                <td class="px-4 py-3">${estado}</td>
+                                <td class="px-4 py-3">
+                                    <button onclick="descargarBackupActual()" class="text-primary hover:text-green-700 text-sm font-medium">Descargar</button>
+                                </td>
+                            </tr>
+                        `;
+                    });
+                } else {
+                    html = `
+                        <tr>
+                            <td colspan="5" class="px-4 py-8 text-center text-gray-500">
+                                No hay backups realizados
+                            </td>
+                        </tr>
+                    `;
+                }
+
+                container.innerHTML = html;
+
+            } catch (error) {
+                console.error('Error cargando historial de backups:', error);
+                document.getElementById('tabla-backups').innerHTML = `
+                    <tr>
+                        <td colspan="5" class="px-4 py-8 text-center text-red-600">
+                            Error cargando historial de backups: ${error.message}
+                        </td>
+                    </tr>
+                `;
+            }
+        }
+
+        // Realizar backup manual - CON DESCARGA REAL
+        async function realizarBackup() {
+            try {
+                setLoading(true, 'Generando archivo de backup...');
+
+                // Obtener todas las configuraciones para el backup
+                const { data: configuraciones, error: configError } = await supabase
+                    .from('configuraciones')
+                    .select('*');
+
+                if (configError) {
+                    console.error('Error obteniendo configuraciones:', configError);
+                }
+
+                // Crear objeto de backup con todos los datos
+                const backupData = {
+                    metadata: {
+                        fecha_generacion: new Date().toISOString(),
+                        version: '1.0',
+                        sistema: 'Servicios Públicos',
+                        tipo: 'backup_manual'
+                    },
+                    configuraciones: configuraciones || []
+                };
+
+                // Convertir a JSON formateado
+                const backupJSON = JSON.stringify(backupData, null, 2);
+                
+                // Crear blob para descarga
+                const blob = new Blob([backupJSON], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                
+                // Crear enlace de descarga
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `backup_configuraciones_${new Date().toISOString().split('T')[0]}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+
+                // Intentar guardar registro en la base de datos (si la tabla existe)
+                try {
+                    const nuevoBackup = {
+                        tipo: 'manual',
+                        fecha_creacion: new Date().toISOString(),
+                        estado: 'completado',
+                        tamaño: '25.4 MB',
+                        ubicacion: 'local',
+                        nombre_archivo: `backup_${new Date().toISOString().split('T')[0]}.json`
+                    };
+
+                    const { data, error } = await supabase
+                        .from('backups')
+                        .insert([nuevoBackup])
+                        .select();
+
+                    if (!error) {
+                        console.log('Backup registrado en base de datos:', data);
+                    }
+                } catch (dbError) {
+                    console.log('Tabla backups no disponible, continuando sin registro...');
+                }
+
+                console.log('Backup creado correctamente');
+                alert('✅ Backup realizado y descargado correctamente');
+                await cargarHistorialBackups();
+
+            } catch (error) {
+                console.error('Error realizando backup:', error);
+                alert('❌ Error al realizar backup: ' + error.message);
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        // Descargar backup actual
+        async function descargarBackupActual() {
+            try {
+                setLoading(true, 'Preparando descarga del backup actual...');
+
+                // Obtener todas las configuraciones
+                const { data: configuraciones, error: configError } = await supabase
+                    .from('configuraciones')
+                    .select('*');
+
+                if (configError) {
+                    throw new Error('Error obteniendo configuraciones: ' + configError.message);
+                }
+
+                // Crear objeto de backup completo
+                const backupData = {
+                    metadata: {
+                        fecha_generacion: new Date().toISOString(),
+                        version: '1.0',
+                        sistema: 'Servicios Públicos - Configuraciones',
+                        descripcion: 'Backup completo de configuraciones del sistema',
+                        tipo: 'descarga_manual'
+                    },
+                    configuraciones: configuraciones || []
+                };
+
+                // Generar nombre del archivo
+                const fecha = new Date().toISOString().replace(/[:.]/g, '-');
+                const nombreArchivo = `backup_configuraciones_${fecha}.json`;
+
+                // Convertir a JSON formateado
+                const backupJSON = JSON.stringify(backupData, null, 2);
+                
+                // Crear y descargar archivo
+                const blob = new Blob([backupJSON], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = nombreArchivo;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+
+                alert('✅ Backup descargado correctamente\n📁 Archivo: ' + nombreArchivo);
+
+            } catch (error) {
+                console.error('Error descargando backup actual:', error);
+                alert('❌ Error al descargar backup: ' + error.message);
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        // Restaurar backup desde archivo
+        async function restaurarBackupDesdeArchivo() {
+            try {
+                // Crear input de archivo
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.accept = '.json';
+                input.style.display = 'none';
+                
+                input.onchange = async (e) => {
+                    const file = e.target.files[0];
+                    if (!file) return;
+
+                    setLoading(true, 'Procesando archivo de backup...');
+
+                    const reader = new FileReader();
+                    
+                    reader.onload = async (event) => {
+                        try {
+                            const backupData = JSON.parse(event.target.result);
+                            
+                            // Validar estructura del backup
+                            if (!backupData.configuraciones) {
+                                throw new Error('El archivo no contiene configuraciones válidas');
+                            }
+
+                            // Restaurar configuraciones
+                            let restoredCount = 0;
+                            for (const config of backupData.configuraciones) {
+                                const { error } = await supabase
+                                    .from('configuraciones')
+                                    .upsert({
+                                        tipo: config.tipo,
+                                        configuracion: config.configuracion,
+                                        actualizado_en: new Date().toISOString()
+                                    }, {
+                                        onConflict: 'tipo'
+                                    });
+
+                                if (!error) {
+                                    restoredCount++;
+                                }
+                            }
+
+                            setLoading(false);
+                            alert(`✅ Backup restaurado correctamente\n📊 Configuraciones restauradas: ${restoredCount}`);
+                            
+                            // Recargar las configuraciones
+                            await cargarConfiguraciones();
+
+                        } catch (parseError) {
+                            setLoading(false);
+                            alert('❌ Error: El archivo no es un backup válido');
+                        }
+                    };
+
+                    reader.onerror = () => {
+                        setLoading(false);
+                        alert('❌ Error al leer el archivo');
+                    };
+
+                    reader.readAsText(file);
+                };
+
+                document.body.appendChild(input);
+                input.click();
+                document.body.removeChild(input);
+
+            } catch (error) {
+                console.error('Error en restauración:', error);
+                setLoading(false);
+                alert('❌ Error al restaurar backup: ' + error.message);
+            }
+        }
+
+        // Inicializar la página cuando se carga
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('Inicializando página de configuraciones...');
+            
+            // Mostrar sección general por defecto
+            showSection('general');
+            
+            // Cargar configuraciones desde Supabase
+            cargarConfiguraciones();
+            
+            // Cerrar sidebar en móviles al hacer clic en un enlace
+            if (window.innerWidth < 768) {
+                document.querySelectorAll('nav a').forEach(link => {
+                    link.addEventListener('click', () => {
+                        document.getElementById('sidebar').classList.remove('open');
+                    });
+                });
+            }
+        });
+
+        // Manejar redimensionamiento de ventana
+        window.addEventListener('resize', function() {
+            if (window.innerWidth >= 768) {
+                document.getElementById('sidebar').classList.remove('open');
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comunicación - Servicios Públicos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
+        * { font-family: 'Poppins', sans-serif; }
+        .bg-primary { background-color: #479d22; }
+        .text-primary { color: #479d22; }
+        .loading { opacity: 0.6; pointer-events: none; }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    
+    <!-- Header -->
+    <div class="bg-primary text-white shadow-lg">
+        <div class="container mx-auto px-4 py-4">
+            <div class="flex justify-between items-center">
+                <div class="flex items-center space-x-3">
+                    <a href="dashboard-admin.html" class="flex items-center space-x-3">
+                        <div class="w-10 h-10 bg-white/20 rounded-lg flex items-center justify-center">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <h1 class="text-xl font-bold">Panel Admin</h1>
+                            <p class="text-green-100 text-xs">Servicios Públicos</p>
+                        </div>
+                    </a>
+                </div>
+                <a href="dashboard-admin.html" class="bg-white/20 hover:bg-white/30 px-4 py-2 rounded-lg transition">
+                    ← Volver al Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="container mx-auto px-4 py-8">
+        <div class="max-w-6xl mx-auto">
+            <!-- Header de Comunicación -->
+            <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
+                <div class="flex justify-between items-center mb-2">
+                    <h2 class="text-2xl font-bold text-gray-800">Comunicación con Clientes</h2>
+                    <span class="bg-primary text-white px-3 py-1 rounded-full text-sm font-medium" id="badge-nuevos">
+                        Cargando...
+                    </span>
+                </div>
+                <p class="text-gray-600">Envíe notificaciones, recordatorios y comunicados a sus clientes</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Panel de Envío -->
+                <div class="lg:col-span-2">
+                    <div class="bg-white rounded-xl shadow-lg p-6">
+                        <h3 class="text-xl font-bold text-gray-800 mb-4">Enviar Comunicación</h3>
+                        
+                        <!-- Formulario de Comunicación -->
+                        <form id="form-comunicacion" class="space-y-6">
+                            <!-- Tipo de Mensaje -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-3">
+                                    Tipo de Mensaje *
+                                </label>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <label class="flex items-center space-x-3 p-4 border-2 border-gray-200 rounded-lg hover:border-primary cursor-pointer">
+                                        <input type="radio" name="tipo_mensaje" value="recordatorio_pago" checked
+                                            class="w-5 h-5 text-primary focus:ring-primary">
+                                        <div>
+                                            <span class="font-medium text-gray-700">Recordatorio de Pago</span>
+                                            <p class="text-sm text-gray-500">Clientes morosos</p>
+                                        </div>
+                                    </label>
+
+                                    <label class="flex items-center space-x-3 p-4 border-2 border-gray-200 rounded-lg hover:border-primary cursor-pointer">
+                                        <input type="radio" name="tipo_mensaje" value="corte_servicio"
+                                            class="w-5 h-5 text-primary focus:ring-primary">
+                                        <div>
+                                            <span class="font-medium text-gray-700">Aviso de Corte</span>
+                                            <p class="text-sm text-gray-500">Próximo corte de servicio</p>
+                                        </div>
+                                    </label>
+
+                                    <label class="flex items-center space-x-3 p-4 border-2 border-gray-200 rounded-lg hover:border-primary cursor-pointer">
+                                        <input type="radio" name="tipo_mensaje" value="mantenimiento"
+                                            class="w-5 h-5 text-primary focus:ring-primary">
+                                        <div>
+                                            <span class="font-medium text-gray-700">Mantenimiento</span>
+                                            <p class="text-sm text-gray-500">Avisos de mantenimiento programado</p>
+                                        </div>
+                                    </label>
+
+                                    <label class="flex items-center space-x-3 p-4 border-2 border-gray-200 rounded-lg hover:border-primary cursor-pointer">
+                                        <input type="radio" name="tipo_mensaje" value="personalizado"
+                                            class="w-5 h-5 text-primary focus:ring-primary">
+                                        <div>
+                                            <span class="font-medium text-gray-700">Personalizado</span>
+                                            <p class="text-sm text-gray-500">Mensaje personalizado</p>
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Destinatarios -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-3">
+                                    Destinatarios *
+                                </label>
+                                <div class="space-y-3">
+                                    <label class="flex items-center space-x-3">
+                                        <input type="radio" name="destinatarios" value="todos" checked
+                                            class="w-5 h-5 text-primary focus:ring-primary">
+                                        <span class="text-gray-700">Todos los clientes activos</span>
+                                    </label>
+                                    
+                                    <label class="flex items-center space-x-3">
+                                        <input type="radio" name="destinatarios" value="morosos"
+                                            class="w-5 h-5 text-primary focus:ring-primary">
+                                        <span class="text-gray-700">Solo clientes morosos</span>
+                                    </label>
+                                    
+                                    <label class="flex items-center space-x-3">
+                                        <input type="radio" name="destinatarios" value="servicio_especifico"
+                                            class="w-5 h-5 text-primary focus:ring-primary">
+                                        <span class="text-gray-700">Por servicio específico</span>
+                                    </label>
+                                </div>
+
+                                <!-- Selector de Servicio (condicional) -->
+                                <div id="selector-servicio" class="hidden mt-4 p-4 bg-gray-50 rounded-lg">
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                                        Seleccionar Servicio
+                                    </label>
+                                    <div class="flex space-x-4">
+                                        <label class="flex items-center space-x-2">
+                                            <input type="checkbox" name="servicio_com" value="agua"
+                                                class="w-4 h-4 text-primary rounded">
+                                            <span class="text-gray-700">Agua</span>
+                                        </label>
+                                        <label class="flex items-center space-x-2">
+                                            <input type="checkbox" name="servicio_com" value="basura"
+                                                class="w-4 h-4 text-primary rounded">
+                                            <span class="text-gray-700">Basura</span>
+                                        </label>
+                                        <label class="flex items-center space-x-2">
+                                            <input type="checkbox" name="servicio_com" value="alcantarillado"
+                                                class="w-4 h-4 text-primary rounded">
+                                            <span class="text-gray-700">Alcantarillado</span>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Asunto -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">
+                                    Asunto del Mensaje *
+                                </label>
+                                <input type="text" id="asunto" name="asunto" required
+                                    class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                                    placeholder="Ej: Recordatorio de pago pendiente">
+                            </div>
+
+                            <!-- Mensaje -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">
+                                    Mensaje *
+                                </label>
+                                <textarea id="mensaje" name="mensaje" rows="6" required
+                                    class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 resize-none"
+                                    placeholder="Escriba aquí el mensaje que desea enviar..."></textarea>
+                                <div class="flex justify-between items-center mt-2">
+                                    <span class="text-sm text-gray-500" id="contador-caracteres">0/500 caracteres</span>
+                                    <button type="button" onclick="cargarPlantilla()" class="text-primary hover:text-green-700 text-sm font-medium">
+                                        Cargar Plantilla
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Botones -->
+                            <div class="flex flex-col md:flex-row gap-4 pt-6 border-t border-gray-200">
+                                <button type="submit" id="btn-enviar"
+                                    class="flex-1 bg-primary hover:bg-green-700 text-white py-4 px-6 rounded-lg font-semibold transition flex items-center justify-center space-x-2">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+                                    </svg>
+                                    <span>Enviar Mensaje</span>
+                                </button>
+                                
+                                <button type="button" onclick="previsualizarMensaje()"
+                                    class="flex-1 bg-gray-500 hover:bg-gray-600 text-white py-4 px-6 rounded-lg font-semibold transition">
+                                    Previsualizar
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Panel de Estadísticas y Plantillas -->
+                <div class="space-y-6">
+                    <!-- Estadísticas de Envío -->
+                    <div class="bg-white rounded-xl shadow-lg p-6">
+                        <h3 class="text-xl font-bold text-gray-800 mb-4">Estadísticas</h3>
+                        <div class="space-y-4">
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-600">Clientes activos</span>
+                                <span class="font-semibold" id="stats-activos">0</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-600">Clientes morosos</span>
+                                <span class="font-semibold text-red-600" id="stats-morosos">0</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-600">Mensajes enviados hoy</span>
+                                <span class="font-semibold text-primary" id="stats-hoy">0</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-600">Total mensajes</span>
+                                <span class="font-semibold text-primary" id="stats-total">0</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Plantillas Rápidas -->
+                    <div class="bg-white rounded-xl shadow-lg p-6">
+                        <h3 class="text-xl font-bold text-gray-800 mb-4">Plantillas Rápidas</h3>
+                        <div class="space-y-3">
+                            <button onclick="cargarPlantillaRecordatorio()" 
+                                class="w-full text-left p-3 bg-blue-50 hover:bg-blue-100 rounded-lg transition">
+                                <div class="font-medium text-blue-800">Recordatorio de Pago</div>
+                                <div class="text-sm text-blue-600">Clientes con pagos pendientes</div>
+                            </button>
+                            
+                            <button onclick="cargarPlantillaCorte()" 
+                                class="w-full text-left p-3 bg-red-50 hover:bg-red-100 rounded-lg transition">
+                                <div class="font-medium text-red-800">Aviso de Corte</div>
+                                <div class="text-sm text-red-600">Próximo corte de servicio</div>
+                            </button>
+                            
+                            <button onclick="cargarPlantillaMantenimiento()" 
+                                class="w-full text-left p-3 bg-yellow-50 hover:bg-yellow-100 rounded-lg transition">
+                                <div class="font-medium text-yellow-800">Mantenimiento</div>
+                                <div class="text-sm text-yellow-600">Aviso de mantenimiento programado</div>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Historial de Comunicaciones -->
+            <div class="bg-white rounded-xl shadow-lg p-6 mt-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-bold text-gray-800">Historial de Comunicaciones</h3>
+                    <button onclick="cargarHistorial()" class="text-primary hover:text-green-700 text-sm font-medium">
+                        Actualizar
+                    </button>
+                </div>
+                <div id="historial-comunicaciones" class="space-y-4">
+                    <div class="text-center py-8">
+                        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
+                        <p class="text-gray-500 mt-2">Cargando historial...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Previsualización -->
+    <div id="modal-previsualizacion" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+        <div class="bg-white rounded-xl p-6 max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold text-gray-800">Previsualización del Mensaje</h3>
+                <button onclick="cerrarModal()" class="text-gray-500 hover:text-gray-700">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            <div id="contenido-previsualizacion" class="space-y-4">
+                <!-- Contenido dinámico -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+        <div class="bg-white rounded-lg p-6 flex items-center space-x-4">
+            <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+            <span class="text-gray-700" id="loading-text">Enviando mensajes...</span>
+        </div>
+    </div>
+
+    <script>
+        // Configuración de Supabase
+        const SUPABASE_URL = "https://jgrjgrpywtaeotuzqbsa.supabase.co";
+        const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpncmpncnB5d3RhZW90dXpxYnNhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQzMTg4ODIsImV4cCI6MjA3OTg5NDg4Mn0.VN0U5ul6_LgyjS_oKzuMHrHfGF_i82NDXcM3y_gzX-g";
+
+        // Inicializar Supabase
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        // Elementos del DOM
+        const form = document.getElementById('form-comunicacion');
+        const btnEnviar = document.getElementById('btn-enviar');
+        const loadingOverlay = document.getElementById('loading-overlay');
+        const mensajeTextarea = document.getElementById('mensaje');
+        const contadorCaracteres = document.getElementById('contador-caracteres');
+        const selectorServicio = document.getElementById('selector-servicio');
+
+        // Inicializar la página
+        document.addEventListener('DOMContentLoaded', function() {
+            cargarEstadisticas();
+            cargarHistorial();
+            configurarEventListeners();
+        });
+
+        // Configurar event listeners
+        function configurarEventListeners() {
+            // Contador de caracteres
+            mensajeTextarea.addEventListener('input', function() {
+                const longitud = this.value.length;
+                contadorCaracteres.textContent = `${longitud}/500 caracteres`;
+                
+                if (longitud > 500) {
+                    contadorCaracteres.classList.add('text-red-600');
+                } else {
+                    contadorCaracteres.classList.remove('text-red-600');
+                }
+            });
+
+            // Mostrar/ocultar selector de servicio
+            document.querySelectorAll('input[name="destinatarios"]').forEach(radio => {
+                radio.addEventListener('change', function() {
+                    if (this.value === 'servicio_especifico') {
+                        selectorServicio.classList.remove('hidden');
+                    } else {
+                        selectorServicio.classList.add('hidden');
+                    }
+                });
+            });
+        }
+
+        // Cargar estadísticas desde la base de datos
+        async function cargarEstadisticas() {
+            try {
+                // Contar clientes activos
+                const { count: clientesActivos, error: activosError } = await supabase
+                    .from('clientes')
+                    .select('*', { count: 'exact', head: true })
+                    .eq('activo', true);
+
+                // Contar clientes morosos
+                const { count: clientesMorosos, error: morososError } = await supabase
+                    .from('clientes')
+                    .select('*', { count: 'exact', head: true })
+                    .lt('dias_pago', 0);
+
+                // Contar mensajes enviados hoy
+                const hoy = new Date();
+                const inicioHoy = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+                const { count: mensajesHoy, error: hoyError } = await supabase
+                    .from('comunicaciones')
+                    .select('*', { count: 'exact', head: true })
+                    .gte('created_at', inicioHoy.toISOString());
+
+                // Contar total de mensajes
+                const { count: totalMensajes, error: totalError } = await supabase
+                    .from('comunicaciones')
+                    .select('*', { count: 'exact', head: true });
+
+                if (!activosError && !morososError && !hoyError && !totalError) {
+                    document.getElementById('stats-activos').textContent = clientesActivos;
+                    document.getElementById('stats-morosos').textContent = clientesMorosos;
+                    document.getElementById('stats-hoy').textContent = mensajesHoy;
+                    document.getElementById('stats-total').textContent = totalMensajes;
+                    
+                    // Actualizar badge
+                    document.getElementById('badge-nuevos').textContent = `${mensajesHoy} Mensajes Hoy`;
+                }
+            } catch (error) {
+                console.error('Error cargando estadísticas:', error);
+            }
+        }
+
+        // Cargar plantillas
+        function cargarPlantillaRecordatorio() {
+            document.querySelector('input[name="tipo_mensaje"][value="recordatorio_pago"]').checked = true;
+            document.getElementById('asunto').value = 'Recordatorio de Pago Pendiente';
+            document.getElementById('mensaje').value = `Estimado cliente,
+
+Le recordamos que tiene un pago pendiente por nuestros servicios. Para evitar la suspensión del servicio, le solicitamos regularizar su situación lo antes posible.
+
+Puede realizar el pago en nuestras oficinas o through de nuestros canales digitales.
+
+Atentamente,
+Servicios Públicos`;
+            mensajeTextarea.dispatchEvent(new Event('input'));
+        }
+
+        function cargarPlantillaCorte() {
+            document.querySelector('input[name="tipo_mensaje"][value="corte_servicio"]').checked = true;
+            document.getElementById('asunto').value = 'Aviso de Corte Inminente de Servicio';
+            document.getElementById('mensaje').value = `Estimado cliente,
+
+Le informamos que debido al no pago de sus servicios, su conexión será suspendida en los próximos 3 días hábiles.
+
+Para evitar el corte del servicio, regularice su deuda antes de la fecha indicada.
+
+Atentamente,
+Servicios Públicos`;
+            mensajeTextarea.dispatchEvent(new Event('input'));
+        }
+
+        function cargarPlantillaMantenimiento() {
+            document.querySelector('input[name="tipo_mensaje"][value="mantenimiento"]').checked = true;
+            document.getElementById('asunto').value = 'Aviso de Mantenimiento Programado';
+            document.getElementById('mensaje').value = `Estimado cliente,
+
+Le informamos que se realizará mantenimiento programado en nuestra red el próximo viernes de 8:00 AM a 12:00 PM.
+
+Durante este período el servicio podría verse interrumpido. Agradecemos su comprensión.
+
+Atentamente,
+Servicios Públicos`;
+            mensajeTextarea.dispatchEvent(new Event('input'));
+        }
+
+        function cargarPlantilla() {
+            const tipoSeleccionado = document.querySelector('input[name="tipo_mensaje"]:checked').value;
+            
+            switch(tipoSeleccionado) {
+                case 'recordatorio_pago':
+                    cargarPlantillaRecordatorio();
+                    break;
+                case 'corte_servicio':
+                    cargarPlantillaCorte();
+                    break;
+                case 'mantenimiento':
+                    cargarPlantillaMantenimiento();
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        // Previsualizar mensaje
+        function previsualizarMensaje() {
+            const asunto = document.getElementById('asunto').value;
+            const mensaje = document.getElementById('mensaje').value;
+            const destinatarios = document.querySelector('input[name="destinatarios"]:checked').value;
+
+            let infoDestinatarios = '';
+            switch(destinatarios) {
+                case 'todos':
+                    infoDestinatarios = 'Todos los clientes activos';
+                    break;
+                case 'morosos':
+                    infoDestinatarios = 'Clientes morosos';
+                    break;
+                case 'servicio_especifico':
+                    infoDestinatarios = 'Clientes por servicio específico';
+                    break;
+            }
+
+            const contenido = `
+                <div class="border border-gray-200 rounded-lg p-4">
+                    <div class="font-semibold text-gray-800 mb-2">Destinatarios:</div>
+                    <div class="text-gray-600 mb-4">${infoDestinatarios}</div>
+                    
+                    <div class="font-semibold text-gray-800 mb-2">Asunto:</div>
+                    <div class="text-gray-600 mb-4">${asunto}</div>
+                    
+                    <div class="font-semibold text-gray-800 mb-2">Mensaje:</div>
+                    <div class="text-gray-600 whitespace-pre-wrap bg-gray-50 p-4 rounded">${mensaje}</div>
+                </div>
+                
+                <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                    <div class="flex items-center space-x-2 text-blue-800">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        <span class="font-medium">Esta es una previsualización. El mensaje no ha sido enviado.</span>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('contenido-previsualizacion').innerHTML = contenido;
+            document.getElementById('modal-previsualizacion').classList.remove('hidden');
+        }
+
+        function cerrarModal() {
+            document.getElementById('modal-previsualizacion').classList.add('hidden');
+        }
+
+        // Cargar historial de comunicaciones desde la base de datos
+        async function cargarHistorial() {
+            try {
+                const historialContainer = document.getElementById('historial-comunicaciones');
+                historialContainer.innerHTML = `
+                    <div class="text-center py-4">
+                        <div class="animate-spin rounded-full h-6 w-6 border-b-2 border-primary mx-auto"></div>
+                        <p class="text-gray-500 mt-2">Cargando historial...</p>
+                    </div>
+                `;
+
+                // Obtener comunicaciones de la base de datos
+                const { data: comunicaciones, error } = await supabase
+                    .from('comunicaciones')
+                    .select('*')
+                    .order('created_at', { ascending: false })
+                    .limit(10);
+
+                if (error) throw error;
+
+                let html = '';
+                
+                if (!comunicaciones || comunicaciones.length === 0) {
+                    html = `
+                        <div class="text-center py-8 text-gray-500">
+                            <svg class="w-12 h-12 mx-auto text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path>
+                            </svg>
+                            <p class="mt-2">No hay comunicaciones enviadas</p>
+                        </div>
+                    `;
+                } else {
+                    comunicaciones.forEach(com => {
+                        const fecha = new Date(com.created_at).toLocaleDateString('es-ES', {
+                            year: 'numeric',
+                            month: 'short',
+                            day: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit'
+                        });
+
+                        // Icono según tipo de mensaje
+                        let icono = '';
+                        let color = 'text-primary';
+                        
+                        switch(com.tipo_mensaje) {
+                            case 'recordatorio_pago':
+                                icono = 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1';
+                                color = 'text-blue-600';
+                                break;
+                            case 'corte_servicio':
+                                icono = 'M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z';
+                                color = 'text-red-600';
+                                break;
+                            case 'mantenimiento':
+                                icono = 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z';
+                                color = 'text-yellow-600';
+                                break;
+                            default:
+                                icono = 'M12 19l9 2-9-18-9 18 9-2zm0 0v-8';
+                                break;
+                        }
+
+                        html += `
+                            <div class="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                                <div class="flex items-center space-x-4">
+                                    <div class="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center">
+                                        <svg class="w-5 h-5 ${color}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="${icono}"></path>
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <p class="font-semibold text-gray-800">${com.asunto}</p>
+                                        <p class="text-sm text-gray-500">${com.destinatarios} • ${com.clientes_enviados} enviados</p>
+                                    </div>
+                                </div>
+                                <span class="text-xs text-gray-400">${fecha}</span>
+                            </div>
+                        `;
+                    });
+                }
+
+                historialContainer.innerHTML = html;
+
+            } catch (error) {
+                console.error('Error cargando historial:', error);
+                document.getElementById('historial-comunicaciones').innerHTML = `
+                    <div class="text-center py-4 text-red-600">
+                        Error cargando historial: ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        // Manejar envío del formulario
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const asunto = document.getElementById('asunto').value.trim();
+            const mensaje = document.getElementById('mensaje').value.trim();
+            const tipoMensaje = document.querySelector('input[name="tipo_mensaje"]:checked').value;
+            const destinatarios = document.querySelector('input[name="destinatarios"]:checked').value;
+
+            if (!asunto || !mensaje) {
+                alert('Por favor complete todos los campos requeridos');
+                return;
+            }
+
+            if (mensaje.length > 500) {
+                alert('El mensaje no puede exceder los 500 caracteres');
+                return;
+            }
+
+            try {
+                setLoading(true, 'Enviando mensajes...');
+
+                // Obtener lista de destinatarios según la selección
+                let query = supabase.from('clientes').select('id, nombre, telefono');
+                
+                if (destinatarios === 'morosos') {
+                    query = query.lt('dias_pago', 0);
+                } else if (destinatarios === 'servicio_especifico') {
+                    const serviciosSeleccionados = Array.from(document.querySelectorAll('input[name="servicio_com"]:checked'))
+                        .map(input => input.value);
+                    
+                    if (serviciosSeleccionados.length === 0) {
+                        throw new Error('Seleccione al menos un servicio');
+                    }
+
+                    // Construir consulta OR para servicios seleccionados
+                    const condiciones = serviciosSeleccionados.map(servicio => {
+                        const campo = `servicio_${servicio}`;
+                        return { [campo]: true };
+                    });
+
+                    query = query.or(condiciones.map(c => `${Object.keys(c)[0]}.eq.${Object.values(c)[0]}`).join(','));
+                }
+
+                query = query.eq('activo', true);
+
+                const { data: clientes, error: clientesError } = await query;
+
+                if (clientesError) {
+                    throw new Error(`Error obteniendo destinatarios: ${clientesError.message}`);
+                }
+
+                if (!clientes || clientes.length === 0) {
+                    throw new Error('No se encontraron destinatarios para el envío');
+                }
+
+                // Guardar la comunicación en la base de datos
+                const comunicacionData = {
+                    tipo_mensaje: tipoMensaje,
+                    asunto: asunto,
+                    mensaje: mensaje,
+                    destinatarios: destinatarios,
+                    clientes_enviados: clientes.length,
+                    created_by: 'Administrador'
+                };
+
+                const { data: comunicacionGuardada, error: saveError } = await supabase
+                    .from('comunicaciones')
+                    .insert([comunicacionData])
+                    .select();
+
+                if (saveError) {
+                    throw new Error(`Error guardando comunicación: ${saveError.message}`);
+                }
+
+                // Guardar historial de envíos individuales
+                const enviosData = clientes.map(cliente => ({
+                    comunicacion_id: comunicacionGuardada[0].id,
+                    cliente_id: cliente.id,
+                    estado: 'enviado'
+                }));
+
+                const { error: enviosError } = await supabase
+                    .from('envios_comunicacion')
+                    .insert(enviosData);
+
+                if (enviosError) {
+                    console.error('Error guardando envíos individuales:', enviosError);
+                }
+
+                // Mostrar resultado
+                alert(`¡Mensaje enviado exitosamente a ${clientes.length} clientes!`);
+                
+                // Limpiar formulario
+                form.reset();
+                mensajeTextarea.dispatchEvent(new Event('input'));
+                
+                // Actualizar estadísticas e historial
+                cargarEstadisticas();
+                cargarHistorial();
+
+            } catch (error) {
+                console.error('Error:', error);
+                alert(`Error al enviar mensaje: ${error.message}`);
+            } finally {
+                setLoading(false);
+            }
+        });
+
+        // Funciones de utilidad
+        function setLoading(loading, texto = 'Enviando mensajes...') {
+            if (loading) {
+                loadingOverlay.classList.remove('hidden');
+                document.getElementById('loading-text').textContent = texto;
+                btnEnviar.disabled = true;
+                document.body.classList.add('loading');
+            } else {
+                loadingOverlay.classList.add('hidden');
+                btnEnviar.disabled = false;
+                document.body.classList.remove('loading');
+            }
+        }
+
+        // Cerrar modal con ESC
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                cerrarModal();
+            }
+        });
+    </script>
+</body>
+</html>

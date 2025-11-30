@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Servicios de Agua - Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
+        * { font-family: 'Poppins', sans-serif; }
+        .bg-primary { background-color: #479d22; }
+        .text-primary { color: #479d22; }
+        .border-primary { border-color: #479d22; }
+        .hover-primary:hover { background-color: #3a8019; }
+        .chart-container { position: relative; height: 300px; width: 100%; }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    
+    <!-- Sidebar -->
+    <div class="fixed top-0 left-0 h-full w-64 bg-primary text-white shadow-2xl z-30">
+        <div class="p-6">
+            <h1 class="text-2xl font-bold mb-8">Panel Admin</h1>
+            <nav class="space-y-2">
+                <a href="dashboard-admin.html" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-white/10 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
+                    </svg>
+                    <span>Dashboard</span>
+                </a>
+                
+                <a href="servicios-agua.html" class="flex items-center space-x-3 p-3 rounded-lg bg-white/20 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+                    </svg>
+                    <span>Servicio de Agua</span>
+                </a>
+                
+                
+                
+            </nav>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="ml-64 p-8">
+        <!-- Header -->
+        <div class="flex justify-between items-center mb-8">
+            <div>
+                <h2 class="text-3xl font-bold text-gray-800">Servicio de Agua</h2>
+                <p class="text-gray-600">Análisis de consumo y distribución por barrios</p>
+            </div>
+            <div class="flex space-x-4">
+                <select id="time-filter" onchange="loadWaterData()" class="border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-primary">
+                    <option value="month">Este Mes</option>
+                    <option value="quarter">Este Trimestre</option>
+                    <option value="year">Este Año</option>
+                </select>
+                <button onclick="loadWaterData()" id="refresh-btn"
+                    class="bg-primary hover-primary text-white px-6 py-3 rounded-xl shadow-lg transition transform hover:scale-105 flex items-center space-x-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                    </svg>
+                    <span>Actualizar</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <div class="bg-white rounded-xl shadow-lg p-6 border-l-4 border-primary">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-600 text-sm">Total Clientes Agua</p>
+                        <p class="text-3xl font-bold text-gray-800" id="total-water-clients">0</p>
+                        <p class="text-green-600 text-sm mt-1" id="water-clients-trend">+0% vs anterior</p>
+                    </div>
+                    <div class="bg-primary/10 p-3 rounded-lg">
+                        <svg class="w-8 h-8 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-lg p-6 border-l-4 border-blue-500">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-600 text-sm">Consumo Promedio</p>
+                        <p class="text-3xl font-bold text-gray-800" id="avg-consumption">0 m³</p>
+                        <p class="text-blue-600 text-sm mt-1">Por cliente/mes</p>
+                    </div>
+                    <div class="bg-blue-100 p-3 rounded-lg">
+                        <svg class="w-8 h-8 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-lg p-6 border-l-4 border-purple-500">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-600 text-sm">Consumo Total Mes</p>
+                        <p class="text-3xl font-bold text-gray-800" id="total-consumption">0 m³</p>
+                        <p class="text-purple-600 text-sm mt-1" id="consumption-trend">+0% vs anterior</p>
+                    </div>
+                    <div class="bg-purple-100 p-3 rounded-lg">
+                        <svg class="w-8 h-8 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-lg p-6 border-l-4 border-orange-500">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-600 text-sm">Barrio Mayor Consumo</p>
+                        <p class="text-xl font-bold text-gray-800" id="top-neighborhood">-</p>
+                        <p class="text-orange-600 text-sm mt-1" id="top-consumption">0 m³</p>
+                    </div>
+                    <div class="bg-orange-100 p-3 rounded-lg">
+                        <svg class="w-8 h-8 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"></path>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Row 1 -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+            <!-- Consumo por Barrios -->
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <h3 class="text-xl font-bold text-gray-800 mb-4">Top 5 Barrios - Consumo de Agua</h3>
+                <div class="chart-container">
+                    <canvas id="neighborhoodChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Distribución Consumo -->
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <h3 class="text-xl font-bold text-gray-800 mb-4">Distribución de Consumo por Barrios</h3>
+                <div class="chart-container">
+                    <canvas id="consumptionDistributionChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Row 2 -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+            <!-- Tendencia Mensual -->
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <h3 class="text-xl font-bold text-gray-800 mb-4">Tendencia de Consumo Mensual</h3>
+                <div class="chart-container">
+                    <canvas id="monthlyTrendChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Comparación por Zonas -->
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <h3 class="text-xl font-bold text-gray-800 mb-4">Consumo por Zonas de la Ciudad</h3>
+                <div class="chart-container">
+                    <canvas id="zonesChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabla de Barrios Detallada -->
+        <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+            <div class="p-6 border-b border-gray-200">
+                <h3 class="text-xl font-semibold text-gray-800">Análisis Detallado por Barrios</h3>
+                <p class="text-gray-600 text-sm mt-1">Consumo mensual de agua por barrio</p>
+            </div>
+            
+            <div id="loading" class="p-8 text-center">
+                <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+                <p class="mt-4 text-gray-600">Cargando datos de consumo...</p>
+            </div>
+
+            <div id="error-container" class="hidden p-6 bg-red-50 border-l-4 border-red-500">
+                <p class="text-red-700" id="error-message"></p>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="min-w-full" id="neighborhoods-table">
+                    <thead class="bg-primary text-white">
+                        <tr>
+                            <th class="px-6 py-4 text-left text-sm font-semibold">Barrio</th>
+                            <th class="px-6 py-4 text-left text-sm font-semibold">Zona</th>
+                            <th class="px-6 py-4 text-left text-sm font-semibold">Clientes</th>
+                            <th class="px-6 py-4 text-left text-sm font-semibold">Consumo Total (m³)</th>
+                            <th class="px-6 py-4 text-left text-sm font-semibold">Consumo Promedio (m³)</th>
+                            <th class="px-6 py-4 text-left text-sm font-semibold">Tendencia</th>
+                        </tr>
+                    </thead>
+                    <tbody id="neighborhoods-tbody" class="divide-y divide-gray-200">
+                        <!-- Los datos se cargarán aquí -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuración de Supabase
+        const SUPABASE_URL = "https://jgrjgrpywtaeotuzqbsa.supabase.co";
+        const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpncmpncnB5d3RhZW90dXpxYnNhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQzMTg4ODIsImV4cCI6MjA3OTg5NDg4Mn0.VN0U5ul6_LgyjS_oKzuMHrHfGF_i82NDXcM3y_gzX-g";
+
+        // Inicializar Supabase
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        // Variables para los gráficos
+        let neighborhoodChart, consumptionDistributionChart, monthlyTrendChart, zonesChart;
+
+        // Datos de barrios predefinidos CORREGIDOS
+        const predefinedNeighborhoods = [
+            { nombre: 'Calle Magdalena', zona: 'El Carmen', estrato: 1 },
+            { nombre: 'Barrio el Libano', zona: 'El Carmen', estrato: 1 },
+            { nombre: 'Calle nueva', zona: 'El Carmen', estrato: 1 },
+            { nombre: 'Sector Norte', zona: 'Guamalito', estrato: 1 },
+            { nombre: 'Juan 23', zona: 'Guamalito', estrato: 1 },
+            { nombre: 'Bomberos', zona: 'Guamalito', estrato: 1 },
+            { nombre: 'Invasion', zona: 'Guamalito', estrato: 1 },
+            { nombre: '2 de Octubre', zona: 'Guamalito', estrato: 1 },
+            { nombre: 'Veredas Guamalito', zona: 'Guamalito', estrato: 1 },
+            { nombre: 'Santa-ines', zona: 'Santa Ines', estrato: 1 },
+            { nombre: 'Calle Bolivar', zona: 'El Carmen', estrato: 1 },
+            { nombre: 'Carretero', zona: 'El Carmen', estrato: 1 },
+            { nombre: 'San Rafael', zona: 'El Carmen', estrato: 1 },
+            { nombre: 'El Tigre', zona: 'El Carmen', estrato: 1 },
+            { nombre: 'La Bomba', zona: 'El Carmen', estrato: 1 },
+            { nombre: 'Pueblo nuevo', zona: 'El Carmen', estrato: 1 },
+            { nombre: 'La Conejera', zona: 'El Carmen', estrato: 1 },
+            { nombre: 'Filo de la virgen', zona: 'El Carmen', estrato: 1 },
+            { nombre: 'Veredas Tierra-azul', zona: 'Tierra azul', estrato: 1 },
+            { nombre: 'La Fabrica', zona: 'El Carmen', estrato: 1 },
+            { nombre: 'El Parque', zona: 'El Carmen', estrato: 1 },
+            { nombre: 'El Cementerio', zona: 'El Carmen', estrato: 1 },
+            { nombre: 'El Puente', zona: 'El Carmen', estrato: 1 },
+            { nombre: 'Otras Veredas', zona: 'Veredas', estrato: 1 }
+        ];
+
+        // Función principal para cargar datos de agua
+        window.loadWaterData = async function() {
+            const loading = document.getElementById('loading');
+            const errorContainer = document.getElementById('error-container');
+            const refreshBtn = document.getElementById('refresh-btn');
+            
+            loading.classList.remove('hidden');
+            errorContainer.classList.add('hidden');
+            refreshBtn.disabled = true;
+            refreshBtn.classList.add('opacity-50');
+
+            try {
+                console.log('Cargando datos de servicios de agua...');
+                
+                // Obtener clientes con servicio de agua
+                const { data: clients, error: clientsError } = await supabase
+                    .from('clientes')
+                    .select('*')
+                    .eq('servicio_agua', true);
+
+                if (clientsError) throw clientsError;
+
+                // Procesar datos por barrios
+                const neighborhoodStats = processNeighborhoodData(clients);
+                
+                // Actualizar estadísticas
+                updateWaterStats(clients, neighborhoodStats);
+                
+                // Crear gráficos
+                createCharts(neighborhoodStats);
+                
+                // Actualizar tabla de barrios
+                updateNeighborhoodsTable(neighborhoodStats);
+
+                loading.classList.add('hidden');
+                refreshBtn.disabled = false;
+                refreshBtn.classList.remove('opacity-50');
+
+            } catch (err) {
+                console.error('Error cargando datos de agua:', err);
+                loading.classList.add('hidden');
+                errorContainer.classList.remove('hidden');
+                refreshBtn.disabled = false;
+                refreshBtn.classList.remove('opacity-50');
+                
+                document.getElementById('error-message').textContent = '❌ Error al cargar datos: ' + err.message;
+            }
+        };
+
+        // Procesar datos por barrios
+        function processNeighborhoodData(clients) {
+            const neighborhoods = {};
+            
+            clients.forEach(client => {
+                // Si el cliente no tiene barrio, asignar uno aleatorio de los predefinidos
+                let barrioNombre = client.barrio || client.direccion;
+                let barrioZona = 'Centro';
+                let barrioEstrato = client.estrato || 3;
+                
+                // Si no tiene barrio, asignar uno de los predefinidos
+                if (!barrioNombre || barrioNombre.trim() === '') {
+                    const randomBarrio = predefinedNeighborhoods[Math.floor(Math.random() * predefinedNeighborhoods.length)];
+                    barrioNombre = randomBarrio.nombre;
+                    barrioZona = randomBarrio.zona;
+                    barrioEstrato = randomBarrio.estrato;
+                } else {
+                    // Buscar en barrios predefinidos para obtener zona
+                    const predefined = predefinedNeighborhoods.find(b => 
+                        b.nombre.toLowerCase().includes(barrioNombre.toLowerCase()) || 
+                        barrioNombre.toLowerCase().includes(b.nombre.toLowerCase())
+                    );
+                    if (predefined) {
+                        barrioZona = predefined.zona;
+                        barrioEstrato = predefined.estrato;
+                    }
+                }
+                
+                if (!neighborhoods[barrioNombre]) {
+                    neighborhoods[barrioNombre] = {
+                        nombre: barrioNombre,
+                        zona: barrioZona,
+                        clientes: 0,
+                        consumoTotal: 0,
+                        estrato: barrioEstrato,
+                        consumos: []
+                    };
+                }
+                
+                // Simular consumo basado en estrato
+                const consumoBase = [18, 22, 28, 35, 42, 50][barrioEstrato - 1] || 28;
+                const variacion = (Math.random() * 8) - 4; // ±4 m³
+                const consumoCliente = Math.max(10, consumoBase + variacion);
+                
+                neighborhoods[barrioNombre].clientes++;
+                neighborhoods[barrioNombre].consumoTotal += consumoCliente;
+                neighborhoods[barrioNombre].consumos.push(consumoCliente);
+            });
+            
+            // Calcular promedios y tendencias
+            Object.values(neighborhoods).forEach(barrio => {
+                barrio.consumoPromedio = barrio.clientes > 0 ? barrio.consumoTotal / barrio.clientes : 0;
+                
+                // Calcular tendencia (simulada)
+                const tendencia = (Math.random() * 15) - 7.5;
+                barrio.tendencia = {
+                    valor: tendencia,
+                    tipo: tendencia > 2 ? 'sube' : tendencia < -2 ? 'baja' : 'estable'
+                };
+            });
+            
+            return Object.values(neighborhoods).sort((a, b) => b.consumoTotal - a.consumoTotal);
+        }
+
+        // Actualizar estadísticas principales
+        function updateWaterStats(clients, neighborhoods) {
+            const totalClients = clients.length;
+            const totalConsumption = neighborhoods.reduce((sum, barrio) => sum + barrio.consumoTotal, 0);
+            const avgConsumption = totalClients > 0 ? totalConsumption / totalClients : 0;
+            
+            // Barrio con mayor consumo
+            const topNeighborhood = neighborhoods[0] || { nombre: '-', consumoTotal: 0 };
+            
+            document.getElementById('total-water-clients').textContent = totalClients.toLocaleString();
+            document.getElementById('avg-consumption').textContent = avgConsumption.toFixed(1) + ' m³';
+            document.getElementById('total-consumption').textContent = Math.round(totalConsumption).toLocaleString() + ' m³';
+            document.getElementById('top-neighborhood').textContent = topNeighborhood.nombre;
+            document.getElementById('top-consumption').textContent = Math.round(topNeighborhood.consumoTotal).toLocaleString() + ' m³';
+            
+            // Tendencia simulada
+            const clientTrend = (Math.random() * 5) + 1;
+            const consumptionTrend = (Math.random() * 4) + 0.5;
+            document.getElementById('water-clients-trend').textContent = `+${clientTrend.toFixed(1)}% vs mes anterior`;
+            document.getElementById('consumption-trend').textContent = `+${consumptionTrend.toFixed(1)}% vs mes anterior`;
+        }
+
+        // Crear gráficos
+        function createCharts(neighborhoods) {
+            createNeighborhoodChart(neighborhoods);
+            createConsumptionDistributionChart(neighborhoods);
+            createMonthlyTrendChart();
+            createZonesChart(neighborhoods);
+        }
+
+        // Gráfico de barras - Top barrios
+        function createNeighborhoodChart(neighborhoods) {
+            const top5 = neighborhoods.slice(0, 5);
+            const ctx = document.getElementById('neighborhoodChart').getContext('2d');
+            
+            if (neighborhoodChart) neighborhoodChart.destroy();
+            
+            neighborhoodChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: top5.map(n => n.nombre),
+                    datasets: [{
+                        label: 'Consumo Total (m³)',
+                        data: top5.map(n => n.consumoTotal),
+                        backgroundColor: [
+                            '#479d22', '#4da125', '#55a928', '#5db12b', '#65b92e'
+                        ],
+                        borderColor: '#3a8019',
+                        borderWidth: 1,
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `Consumo: ${context.parsed.y.toLocaleString()} m³`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Metros Cúbicos (m³)'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Gráfico de dona - Distribución
+        function createConsumptionDistributionChart(neighborhoods) {
+            const top5 = neighborhoods.slice(0, 5);
+            const othersConsumption = neighborhoods.slice(5).reduce((sum, n) => sum + n.consumoTotal, 0);
+            
+            const ctx = document.getElementById('consumptionDistributionChart').getContext('2d');
+            
+            if (consumptionDistributionChart) consumptionDistributionChart.destroy();
+            
+            const data = {
+                labels: [...top5.map(n => n.nombre), 'Otros'],
+                datasets: [{
+                    data: [...top5.map(n => n.consumoTotal), othersConsumption],
+                    backgroundColor: [
+                        '#479d22', '#4da125', '#55a928', '#5db12b', '#65b92e', '#e5e7eb'
+                    ],
+                    borderWidth: 0
+                }]
+            };
+            
+            consumptionDistributionChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: data,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = ((context.parsed / total) * 100).toFixed(1);
+                                    return `${context.label}: ${context.parsed.toLocaleString()} m³ (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Gráfico de línea - Tendencia mensual
+        function createMonthlyTrendChart() {
+            const ctx = document.getElementById('monthlyTrendChart').getContext('2d');
+            
+            if (monthlyTrendChart) monthlyTrendChart.destroy();
+            
+            // Datos de ejemplo para tendencia
+            const months = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+            const baseConsumption = 12000;
+            const data = months.map((_, index) => {
+                const growth = index * 0.03; // 3% de crecimiento mensual
+                const variation = (Math.random() * 0.1) - 0.05; // ±5% variación
+                return baseConsumption * (1 + growth + variation);
+            });
+            
+            monthlyTrendChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: months,
+                    datasets: [{
+                        label: 'Consumo Total (m³)',
+                        data: data,
+                        borderColor: '#479d22',
+                        backgroundColor: 'rgba(71, 157, 34, 0.1)',
+                        borderWidth: 3,
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            title: {
+                                display: true,
+                                text: 'Consumo (m³)'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Gráfico de barras - Por zonas
+        function createZonesChart(neighborhoods) {
+            const ctx = document.getElementById('zonesChart').getContext('2d');
+            
+            if (zonesChart) zonesChart.destroy();
+            
+            // Agrupar por zonas
+            const zonesData = {};
+            neighborhoods.forEach(barrio => {
+                const zona = barrio.zona;
+                if (!zonesData[zona]) {
+                    zonesData[zona] = { consumo: 0, clientes: 0 };
+                }
+                zonesData[zona].consumo += barrio.consumoTotal;
+                zonesData[zona].clientes += barrio.clientes;
+            });
+            
+            const zonas = Object.keys(zonesData);
+            const consumos = zonas.map(z => zonesData[z].consumo);
+            
+            zonesChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: zonas,
+                    datasets: [{
+                        label: 'Consumo Total (m³)',
+                        data: consumos,
+                        backgroundColor: '#479d22',
+                        borderColor: '#3a8019',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Consumo Total (m³)'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Actualizar tabla de barrios
+        function updateNeighborhoodsTable(neighborhoods) {
+            const tbody = document.getElementById('neighborhoods-tbody');
+            
+            tbody.innerHTML = neighborhoods.map(barrio => {
+                const trendIcon = barrio.tendencia.tipo === 'sube' ? '↗️' : 
+                                barrio.tendencia.tipo === 'baja' ? '↘️' : '➡️';
+                const trendColor = barrio.tendencia.tipo === 'sube' ? 'text-red-600' : 
+                                 barrio.tendencia.tipo === 'baja' ? 'text-green-600' : 'text-gray-600';
+                const trendText = barrio.tendencia.tipo === 'sube' ? 'Subiendo' : 
+                                barrio.tendencia.tipo === 'baja' ? 'Bajando' : 'Estable';
+                
+                return `
+                    <tr class="hover:bg-gray-50 transition duration-200">
+                        <td class="px-6 py-4 text-sm font-semibold text-gray-900">${barrio.nombre}</td>
+                        <td class="px-6 py-4 text-sm text-gray-700">${barrio.zona}</td>
+                        <td class="px-6 py-4 text-sm text-gray-700">${barrio.clientes}</td>
+                        <td class="px-6 py-4 text-sm font-semibold text-gray-900">${Math.round(barrio.consumoTotal).toLocaleString()} m³</td>
+                        <td class="px-6 py-4 text-sm text-gray-700">${barrio.consumoPromedio.toFixed(1)} m³</td>
+                        <td class="px-6 py-4 text-sm ${trendColor} font-semibold">
+                            ${trendIcon} ${trendText}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // Cargar datos al iniciar
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('Cargando dashboard de servicios de agua...');
+            loadWaterData();
+        });
+    </script>
+</body>
+</html>

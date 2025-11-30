@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics Servicios Públicos - Supabase</title>
+    
+    <!-- Librerías Externas -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    
+    <!-- Fuentes y Estilos -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; }
+        .bg-primary { background-color: #4A9D22; }
+        .text-primary { color: #4A9D22; }
+        .chart-container { position: relative; height: 300px; width: 100%; }
+        
+        .card-gradient-1 { background: linear-gradient(135deg, #059669 0%, #047857 100%); }
+        .card-gradient-2 { background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); }
+        .card-gradient-3 { background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%); }
+        .card-gradient-4 { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); }
+
+        @media print {
+            .no-print { display: none !important; }
+            .print-only { display: block !important; }
+            body { background-color: white; }
+            .chart-container { break-inside: avoid; height: 250px; }
+            .card-gradient-1, .card-gradient-2, .card-gradient-3, .card-gradient-4 {
+                background: white !important;
+                color: black !important;
+                border: 1px solid #ddd;
+            }
+        }
+        
+        #toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 50; }
+        .toast { transform: translateX(100%); transition: transform 0.3s ease-out; }
+        .toast.show { transform: translateX(0); }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <!-- Navbar -->
+    <nav class="bg-primary text-white shadow-lg no-print sticky top-0 z-40">
+        <div class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <button onclick="window.history.back()" class="p-2 bg-white/20 hover:bg-white/30 rounded-lg transition-colors duration-200 flex items-center justify-center" title="Volver atrás">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+                    </svg>
+                </button>
+                <div class="p-2 bg-white/20 rounded-lg">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold leading-tight">Servicios Públicos</h1>
+                    <p class="text-green-100 text-xs">Analytics Dashboard</p>
+                </div>
+            </div>
+            
+        </div>
+    </nav>
+
+    <div class="container mx-auto px-4 py-8 max-w-7xl">
+        
+        <!-- Controles de Filtro -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-8 no-print">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Fecha Inicio</label>
+                    <input type="date" id="fecha-inicio" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Fecha Fin</label>
+                    <input type="date" id="fecha-fin" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Servicio</label>
+                    <select id="filtro-servicio" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 outline-none bg-white">
+                        <option value="todos">Todos los servicios</option>
+                        <option value="agua">Agua Potable</option>
+                        <option value="basura">Aseo / Basura</option>
+                        <option value="alcantarillado">Alcantarillado</option>
+                    </select>
+                </div>
+                <button onclick="cargarDatos()" class="bg-primary hover:bg-green-800 text-white px-6 py-2 rounded-lg font-medium transition shadow-md hover:shadow-lg flex items-center justify-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                    Actualizar
+                </button>
+            </div>
+            
+            <!-- Botones de Exportación -->
+            <div class="flex gap-3 mt-4 pt-4 border-t border-gray-100 justify-end">
+                <button onclick="exportarExcel()" class="text-green-700 hover:bg-green-50 px-4 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                    Excel
+                </button>
+                <button onclick="window.print()" class="text-blue-700 hover:bg-blue-50 px-4 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+                    Imprimir
+                </button>
+            </div>
+        </div>
+
+        <!-- KPIs Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <div class="card-gradient-1 rounded-xl p-6 text-white shadow-lg transform hover:-translate-y-1 transition duration-300">
+                <p class="text-green-100 text-sm font-medium mb-1">Recaudo Total</p>
+                <h3 class="text-3xl font-bold" id="kpi-recaudo">$0</h3>
+                <p class="text-xs text-green-100 mt-2 bg-white/20 inline-block px-2 py-1 rounded">En el periodo</p>
+            </div>
+            <div class="card-gradient-2 rounded-xl p-6 text-white shadow-lg transform hover:-translate-y-1 transition duration-300">
+                <p class="text-blue-100 text-sm font-medium mb-1">Clientes Activos</p>
+                <h3 class="text-3xl font-bold" id="kpi-clientes">0</h3>
+                <p class="text-xs text-blue-100 mt-2" id="kpi-clientes-sub">Total de clientes</p>
+            </div>
+            <div class="card-gradient-3 rounded-xl p-6 text-white shadow-lg transform hover:-translate-y-1 transition duration-300">
+                <p class="text-purple-100 text-sm font-medium mb-1">Tasa de Recaudo</p>
+                <h3 class="text-3xl font-bold" id="kpi-tasa">0%</h3>
+                <p class="text-xs text-purple-100 mt-2">Vs facturación emitida</p>
+            </div>
+            <div class="card-gradient-4 rounded-xl p-6 text-white shadow-lg transform hover:-translate-y-1 transition duration-300">
+                <p class="text-yellow-100 text-sm font-medium mb-1">Cartera Mora</p>
+                <h3 class="text-3xl font-bold" id="kpi-mora">$0</h3>
+                <p class="text-xs text-yellow-100 mt-2" id="kpi-mora-count">0 clientes</p>
+            </div>
+        </div>
+
+        <!-- Gráficos Principales -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                <h3 class="text-lg font-bold text-gray-800 mb-4">Evolución de Recaudo</h3>
+                <div class="chart-container">
+                    <canvas id="recaudoChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                <h3 class="text-lg font-bold text-gray-800 mb-4">Clientes por Servicio</h3>
+                <div class="chart-container flex justify-center">
+                    <canvas id="serviciosChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabla Clientes Recientes -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center">
+                <h3 class="text-lg font-bold text-gray-800">Top Deudores / Mora</h3>
+                <span class="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded">Prioridad Cobro</span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                    <thead class="bg-gray-50 text-gray-600 uppercase text-xs font-semibold">
+                        <tr>
+                            <th class="px-6 py-3">Cliente</th>
+                            <th class="px-6 py-3">Zona</th>
+                            <th class="px-6 py-3">Deuda Total</th>
+                            <th class="px-6 py-3">Estado</th>
+                            <th class="px-6 py-3">Último Pago</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-mora-body" class="divide-y divide-gray-100">
+                        <tr>
+                            <td colspan="5" class="px-6 py-8 text-center text-gray-500">Cargando datos...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="fixed inset-0 bg-white/80 backdrop-blur-sm z-50 flex flex-col items-center justify-center hidden">
+        <div class="animate-spin rounded-full h-12 w-12 border-4 border-primary border-t-transparent mb-4"></div>
+        <p class="text-gray-600 font-medium animate-pulse">Procesando datos...</p>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container"></div>
+
+    <script>
+        // ==========================================
+        // CONFIGURACIÓN SUPABASE
+        // ==========================================
+        const SUPABASE_URL = "https://jgrjgrpywtaeotuzqbsa.supabase.co";
+        const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpncmpncnB5d3RhZW90dXpxYnNhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQzMTg4ODIsImV4cCI6MjA3OTg5NDg4Mn0.VN0U5ul6_LgyjS_oKzuMHrHfGF_i82NDXcM3y_gzX-g";
+
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        
+        let chartInstances = {};
+        let datosGlobales = { clientes: [], pagos: [], facturas: [] };
+
+        // Inicialización
+        document.addEventListener('DOMContentLoaded', async () => {
+            configurarFechas();
+            await verificarConexion();
+            
+            // Event listener para el filtro de servicio
+            document.getElementById('filtro-servicio').addEventListener('change', () => {
+                if (datosGlobales.clientes.length > 0) {
+                    procesarDatos();
+                }
+            });
+            
+            cargarDatos();
+        });
+
+        function configurarFechas() {
+            const hoy = new Date();
+            const inicioMes = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+            document.getElementById('fecha-inicio').value = inicioMes.toISOString().split('T')[0];
+            document.getElementById('fecha-fin').value = hoy.toISOString().split('T')[0];
+        }
+
+        async function verificarConexion() {
+            try {
+                const { data, error } = await supabase.from('clientes').select('count', { count: 'exact', head: true });
+                const statusEl = document.getElementById('connection-status');
+                if (error) throw error;
+                statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-green-400"></span> Conectado`;
+            } catch (err) {
+                console.error("Error conexión:", err);
+                const statusEl = document.getElementById('connection-status');
+                statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-red-500"></span> Error Conexión`;
+                mostrarToast('Error conectando a la base de datos', 'error');
+            }
+        }
+
+        async function cargarDatos() {
+            setLoading(true);
+            try {
+                const fInicio = document.getElementById('fecha-inicio').value;
+                const fFin = document.getElementById('fecha-fin').value + 'T23:59:59';
+
+                const [clientesRes, pagosRes, facturasRes] = await Promise.all([
+                    supabase.from('clientes').select('*'),
+                    supabase.from('pagos').select('*').gte('fecha_pago', fInicio).lte('fecha_pago', fFin),
+                    supabase.from('facturas').select('*').eq('estado', 'pendiente')
+                ]);
+
+                if (clientesRes.error) throw clientesRes.error;
+                if (pagosRes.error) throw pagosRes.error;
+                if (facturasRes.error) throw facturasRes.error;
+
+                datosGlobales = {
+                    clientes: clientesRes.data || [],
+                    pagos: pagosRes.data || [],
+                    facturas: facturasRes.data || []
+                };
+
+                procesarDatos();
+                mostrarToast('Datos actualizados correctamente');
+
+            } catch (error) {
+                console.error('Error cargando datos:', error);
+                mostrarToast('Error al cargar datos: ' + error.message, 'error');
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        function procesarDatos() {
+            const { clientes, pagos, facturas } = datosGlobales;
+            const servicioFiltro = document.getElementById('filtro-servicio').value;
+
+            let clientesFiltrados = clientes;
+            if (servicioFiltro !== 'todos') {
+                clientesFiltrados = clientes.filter(c => {
+                    if (servicioFiltro === 'agua') return c.servicio_agua;
+                    if (servicioFiltro === 'basura') return c.servicio_basura;
+                    if (servicioFiltro === 'alcantarillado') return c.servicio_alcantarillado;
+                    return false;
+                });
+            }
+
+            // KPIs
+            const totalRecaudo = pagos.reduce((sum, p) => sum + (parseFloat(p.monto) || 0), 0);
+            const totalDeuda = facturas.reduce((sum, f) => sum + (parseFloat(f.total) || 0), 0);
+            const clientesEnMora = new Set(facturas.map(f => f.cliente_id)).size;
+
+            document.getElementById('kpi-recaudo').textContent = formatoMoneda(totalRecaudo);
+            document.getElementById('kpi-clientes').textContent = clientesFiltrados.length;
+            document.getElementById('kpi-mora').textContent = formatoMoneda(totalDeuda);
+            document.getElementById('kpi-mora-count').textContent = `${clientesEnMora} clientes en mora`;
+            
+            const totalFacturadoEstimado = totalRecaudo + totalDeuda;
+            const tasa = totalFacturadoEstimado > 0 ? (totalRecaudo / totalFacturadoEstimado) * 100 : 0;
+            document.getElementById('kpi-tasa').textContent = `${tasa.toFixed(1)}%`;
+
+            actualizarGraficoRecaudo(pagos);
+            actualizarGraficoServicios(clientes);
+            actualizarTablaMora(facturas, clientes);
+        }
+
+        function actualizarGraficoRecaudo(pagos) {
+            const agrupado = {};
+            pagos.forEach(p => {
+                const fecha = p.fecha_pago.split('T')[0];
+                agrupado[fecha] = (agrupado[fecha] || 0) + parseFloat(p.monto);
+            });
+
+            const labels = Object.keys(agrupado).sort();
+            const data = labels.map(l => agrupado[l]);
+            
+            const labelsFormateados = labels.map(f => {
+                const date = new Date(f + 'T00:00:00');
+                return date.toLocaleDateString('es-CO', { day: '2-digit', month: 'short' });
+            });
+
+            renderChart('recaudoChart', 'line', {
+                labels: labelsFormateados,
+                datasets: [{
+                    label: 'Recaudo Diario',
+                    data: data,
+                    borderColor: '#166534',
+                    backgroundColor: 'rgba(22, 101, 52, 0.1)',
+                    fill: true,
+                    tension: 0.3
+                }]
+            });
+        }
+
+        function actualizarGraficoServicios(clientes) {
+            const data = {
+                'Agua': clientes.filter(c => c.servicio_agua).length,
+                'Basura': clientes.filter(c => c.servicio_basura).length,
+                'Alcantarillado': clientes.filter(c => c.servicio_alcantarillado).length
+            };
+
+            renderChart('serviciosChart', 'doughnut', {
+                labels: Object.keys(data),
+                datasets: [{
+                    data: Object.values(data),
+                    backgroundColor: ['#3b82f6', '#10b981', '#f59e0b']
+                }]
+            });
+        }
+
+        function actualizarTablaMora(facturas, clientes) {
+            const tbody = document.getElementById('tabla-mora-body');
+            tbody.innerHTML = '';
+
+            const deudaPorCliente = {};
+            facturas.forEach(f => {
+                if(!deudaPorCliente[f.cliente_id]) deudaPorCliente[f.cliente_id] = 0;
+                deudaPorCliente[f.cliente_id] += parseFloat(f.total);
+            });
+
+            const topDeudores = Object.entries(deudaPorCliente)
+                .sort(([,a], [,b]) => b - a)
+                .slice(0, 5);
+
+            if (topDeudores.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="px-6 py-4 text-center text-gray-500">No hay clientes en mora</td></tr>`;
+                return;
+            }
+
+            topDeudores.forEach(([id, monto]) => {
+                const cliente = clientes.find(c => c.id === parseInt(id));
+                if (!cliente) return;
+
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-gray-50 transition";
+                tr.innerHTML = `
+                    <td class="px-6 py-4 font-medium text-gray-900">${cliente.nombre}</td>
+                    <td class="px-6 py-4 text-gray-500">${cliente.zona || 'N/A'}</td>
+                    <td class="px-6 py-4 text-red-600 font-semibold">${formatoMoneda(monto)}</td>
+                    <td class="px-6 py-4"><span class="bg-red-100 text-red-800 text-xs px-2 py-1 rounded-full">En Mora</span></td>
+                    <td class="px-6 py-4 text-gray-500 text-sm">${cliente.ultimo_pago ? new Date(cliente.ultimo_pago).toLocaleDateString('es-CO') : 'Sin pagos'}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function renderChart(id, type, dataConfig) {
+            const ctx = document.getElementById(id).getContext('2d');
+            if (chartInstances[id]) chartInstances[id].destroy();
+            
+            chartInstances[id] = new Chart(ctx, {
+                type: type,
+                data: dataConfig,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom' } }
+                }
+            });
+        }
+
+        function formatoMoneda(valor) {
+            return new Intl.NumberFormat('es-CO', { 
+                style: 'currency', 
+                currency: 'COP', 
+                minimumFractionDigits: 0 
+            }).format(valor);
+        }
+
+        function setLoading(isLoading) {
+            const el = document.getElementById('loading-overlay');
+            if(isLoading) el.classList.remove('hidden');
+            else el.classList.add('hidden');
+        }
+
+        function mostrarToast(mensaje, tipo = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgColor = tipo === 'error' ? 'bg-red-500' : 'bg-green-600';
+            
+            toast.className = `toast mb-3 p-4 rounded-lg shadow-lg text-white ${bgColor} flex items-center gap-2 min-w-[200px]`;
+            toast.innerHTML = `<span>${mensaje}</span>`;
+            
+            container.appendChild(toast);
+            requestAnimationFrame(() => toast.classList.add('show'));
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function exportarExcel() {
+            const wb = XLSX.utils.book_new();
+            
+            const wsData = [['Nombre', 'Teléfono', 'Zona', 'Agua', 'Basura', 'Alcantarillado']];
+            datosGlobales.clientes.forEach(c => {
+                wsData.push([
+                    c.nombre, 
+                    c.telefono, 
+                    c.zona, 
+                    c.servicio_agua ? 'SI' : 'NO', 
+                    c.servicio_basura ? 'SI' : 'NO', 
+                    c.servicio_alcantarillado ? 'SI' : 'NO'
+                ]);
+            });
+            const ws = XLSX.utils.aoa_to_sheet(wsData);
+            XLSX.utils.book_append_sheet(wb, ws, "Clientes");
+            
+            const wsPagosData = [['Fecha', 'Cliente', 'Monto', 'Método']];
+            datosGlobales.pagos.forEach(p => {
+                const nombreCliente = datosGlobales.clientes.find(c => c.id === p.cliente_id)?.nombre || 'Desconocido';
+                wsPagosData.push([
+                    new Date(p.fecha_pago).toLocaleDateString('es-CO'), 
+                    nombreCliente, 
+                    p.monto, 
+                    p.metodo_pago
+                ]);
+            });
+            const wsPagos = XLSX.utils.aoa_to_sheet(wsPagosData);
+            XLSX.utils.book_append_sheet(wb, wsPagos, "Pagos");
+
+            XLSX.writeFile(wb, "Reporte_Servicios_Publicos.xlsx");
+            mostrarToast('Archivo Excel generado');
+        }
+    </script>
+</body>
+</html>

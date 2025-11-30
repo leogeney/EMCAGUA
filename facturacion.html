@@ -1,0 +1,1182 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Facturación - Servicios Públicos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
+        * { font-family: 'Poppins', sans-serif; }
+        .bg-primary { background-color: #479d22; }
+        .text-primary { color: #479d22; }
+        .loading { opacity: 0.6; pointer-events: none; }
+        .estado-pagada { background-color: #d1fae5; color: #065f46; }
+        .estado-pendiente { background-color: #fef3c7; color: #d97706; }
+        .estado-vencida { background-color: #fee2e2; color: #dc2626; }
+        .estado-anulada { background-color: #f3f4f6; color: #6b7280; }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    
+    <!-- Header -->
+    <div class="bg-primary text-white shadow-lg">
+        <div class="container mx-auto px-4 py-4">
+            <div class="flex justify-between items-center">
+                <div class="flex items-center space-x-3">
+                    <a href="dashboard-admin.html" class="flex items-center space-x-3">
+                        <div class="w-10 h-10 bg-white/20 rounded-lg flex items-center justify-center">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <h1 class="text-xl font-bold">Panel Admin</h1>
+                            <p class="text-green-100 text-xs">Servicios Públicos</p>
+                        </div>
+                    </a>
+                </div>
+                <a href="dashboard-admin.html" class="bg-white/20 hover:bg-white/30 px-4 py-2 rounded-lg transition">
+                    ← Volver al Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="container mx-auto px-4 py-8">
+        <div class="max-w-7xl mx-auto">
+            <!-- Header -->
+            <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
+                <div class="flex justify-between items-center mb-2">
+                    <h2 class="text-2xl font-bold text-gray-800">Sistema de Facturación</h2>
+                    <div class="flex space-x-4">
+                        <span class="bg-red-100 text-red-800 px-3 py-1 rounded-full text-sm font-medium" id="badge-pendientes">
+                            Cargando...
+                        </span>
+                        <span class="bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full text-sm font-medium" id="badge-vencidas">
+                            Cargando...
+                        </span>
+                    </div>
+                </div>
+                <p class="text-gray-600">Gestione y emita facturas para los servicios públicos</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+                <!-- Panel Principal -->
+                <div class="lg:col-span-3">
+                    <!-- Estadísticas Rápidas -->
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                        <div class="bg-white rounded-xl shadow-lg p-4">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <p class="text-gray-500 text-sm">Total Facturado</p>
+                                    <p class="text-2xl font-bold text-gray-800" id="stat-total">$0</p>
+                                </div>
+                                <div class="bg-green-100 p-2 rounded-lg">
+                                    <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"></path>
+                                    </svg>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-xl shadow-lg p-4">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <p class="text-gray-500 text-sm">Pendientes</p>
+                                    <p class="text-2xl font-bold text-gray-800" id="stat-pendientes">0</p>
+                                </div>
+                                <div class="bg-yellow-100 p-2 rounded-lg">
+                                    <svg class="w-6 h-6 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                    </svg>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-xl shadow-lg p-4">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <p class="text-gray-500 text-sm">Pagadas</p>
+                                    <p class="text-2xl font-bold text-gray-800" id="stat-pagadas">0</p>
+                                </div>
+                                <div class="bg-blue-100 p-2 rounded-lg">
+                                    <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                    </svg>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-xl shadow-lg p-4">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <p class="text-gray-500 text-sm">Vencidas</p>
+                                    <p class="text-2xl font-bold text-gray-800" id="stat-vencidas">0</p>
+                                </div>
+                                <div class="bg-red-100 p-2 rounded-lg">
+                                    <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                    </svg>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Lista de Facturas -->
+                    <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-xl font-bold text-gray-800">Facturas Emitidas</h3>
+                            <div class="flex space-x-2">
+                                <select id="filtro-estado" onchange="filtrarFacturas()" 
+                                    class="border border-gray-300 rounded-lg px-3 py-2 text-sm">
+                                    <option value="todos">Todos los estados</option>
+                                    <option value="pendiente">Pendientes</option>
+                                    <option value="pagada">Pagadas</option>
+                                    <option value="vencida">Vencidas</option>
+                                    <option value="anulada">Anuladas</option>
+                                </select>
+                                <button onclick="mostrarModalNuevaFactura()" 
+                                    class="bg-primary hover:bg-green-700 text-white px-4 py-2 rounded-lg font-semibold transition flex items-center space-x-2">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                                    </svg>
+                                    <span>Nueva Factura</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="lista-facturas" class="space-y-4">
+                            <div class="text-center py-8">
+                                <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
+                                <p class="text-gray-500 mt-2">Cargando facturas...</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Estadísticas de Facturación -->
+                    
+                </div>
+
+                <!-- Panel Lateral -->
+                <div class="space-y-6">
+                    <!-- Facturas Vencidas -->
+                    <div class="bg-white rounded-xl shadow-lg p-6">
+                        <h3 class="text-xl font-bold text-gray-800 mb-4">Facturas Vencidas</h3>
+                        <div id="facturas-vencidas" class="space-y-3">
+                            <div class="text-center py-4">
+                                <div class="animate-spin rounded-full h-6 w-6 border-b-2 border-primary mx-auto"></div>
+                                <p class="text-gray-500 mt-2">Cargando...</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Métodos de Pago -->
+                    <div class="bg-white rounded-xl shadow-lg p-6">
+                        <h3 class="text-xl font-bold text-gray-800 mb-4">Métodos de Pago</h3>
+                        <div id="metodos-pago" class="space-y-3">
+                            <div class="text-center py-4">
+                                <div class="animate-spin rounded-full h-6 w-6 border-b-2 border-primary mx-auto"></div>
+                                <p class="text-gray-500 mt-2">Cargando...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Nueva Factura -->
+    <div id="modal-nueva-factura" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+        <div class="bg-white rounded-xl p-6 max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold text-gray-800">Emitir Nueva Factura</h3>
+                <button onclick="cerrarModal()" class="text-gray-500 hover:text-gray-700">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <form id="form-nueva-factura" class="space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Cliente *
+                        </label>
+                        <select id="cliente_id" name="cliente_id" required
+                            class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                            <option value="">Seleccione un cliente</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Número de Factura *
+                        </label>
+                        <input type="text" id="numero_factura" name="numero_factura" required
+                            class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                            placeholder="Ej: FACT-2025-001">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Fecha Emisión *
+                        </label>
+                        <input type="date" id="fecha_emision" name="fecha_emision" required
+                            class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Fecha Vencimiento *
+                        </label>
+                        <input type="date" id="fecha_vencimiento" name="fecha_vencimiento" required
+                            class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Método de Pago
+                        </label>
+                        <select id="metodo_pago" name="metodo_pago"
+                            class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                            <option value="efectivo">Efectivo</option>
+                            <option value="transferencia">Transferencia</option>
+                            <option value="tarjeta">Tarjeta</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Servicios Facturados *
+                    </label>
+                    <textarea id="servicios" name="servicios" rows="4" required
+                        class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 resize-none"
+                        placeholder="Describa los servicios facturados..."></textarea>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Subtotal *
+                        </label>
+                        <input type="number" id="subtotal" name="subtotal" required min="0" step="0.01"
+                            class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                            placeholder="0.00">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            IVA *
+                        </label>
+                        <input type="number" id="iva" name="iva" required min="0" step="0.01"
+                            class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                            placeholder="0.00">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Total *
+                        </label>
+                        <input type="number" id="total" name="total" required min="0" step="0.01"
+                            class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                            placeholder="0.00" readonly>
+                    </div>
+                </div>
+
+                <div class="flex space-x-4 pt-4 border-t border-gray-200">
+                    <button type="submit" 
+                        class="flex-1 bg-primary hover:bg-green-700 text-white py-3 px-6 rounded-lg font-semibold transition">
+                        Emitir Factura
+                    </button>
+                    <button type="button" onclick="cerrarModal()"
+                        class="flex-1 bg-gray-500 hover:bg-gray-600 text-white py-3 px-6 rounded-lg font-semibold transition">
+                        Cancelar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Detalles Factura -->
+    <div id="modal-detalles-factura" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+        <div class="bg-white rounded-xl p-6 max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold text-gray-800">Detalles de Factura</h3>
+                <button onclick="cerrarModalDetalles()" class="text-gray-500 hover:text-gray-700">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            <div id="contenido-detalles">
+                <!-- Contenido dinámico -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+        <div class="bg-white rounded-lg p-6 flex items-center space-x-4">
+            <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+            <span class="text-gray-700" id="loading-text">Procesando...</span>
+        </div>
+    </div>
+
+    <script>
+        // Configuración de Supabase
+        const SUPABASE_URL = "https://jgrjgrpywtaeotuzqbsa.supabase.co";
+        const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpncmpncnB5d3RhZW90dXpxYnNhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQzMTg4ODIsImV4cCI6MjA3OTg5NDg4Mn0.VN0U5ul6_LgyjS_oKzuMHrHfGF_i82NDXcM3y_gzX-g";
+
+        // Inicializar Supabase
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        // Variables globales
+        let facturacionChart;
+        let todasFacturas = [];
+
+        // Inicializar la página
+        document.addEventListener('DOMContentLoaded', function() {
+            cargarDatosIniciales();
+            configurarFechas();
+            configurarCalculoTotal();
+        });
+
+        // Configurar fechas por defecto
+        function configurarFechas() {
+            const hoy = new Date().toISOString().split('T')[0];
+            const vencimiento = new Date();
+            vencimiento.setDate(vencimiento.getDate() + 30);
+            const vencimientoStr = vencimiento.toISOString().split('T')[0];
+            
+            document.getElementById('fecha_emision').value = hoy;
+            document.getElementById('fecha_vencimiento').value = vencimientoStr;
+            document.getElementById('fecha_emision').min = hoy;
+            document.getElementById('fecha_vencimiento').min = hoy;
+            
+            // Generar número de factura automáticamente
+            document.getElementById('numero_factura').value = generarNumeroFactura();
+        }
+
+        // Configurar cálculo automático del total
+        function configurarCalculoTotal() {
+            const subtotalInput = document.getElementById('subtotal');
+            const ivaInput = document.getElementById('iva');
+            const totalInput = document.getElementById('total');
+            
+            function calcularTotal() {
+                const subtotal = parseFloat(subtotalInput.value) || 0;
+                const iva = parseFloat(ivaInput.value) || 0;
+                const total = subtotal + iva;
+                totalInput.value = total.toFixed(2);
+            }
+            
+            subtotalInput.addEventListener('input', calcularTotal);
+            ivaInput.addEventListener('input', calcularTotal);
+        }
+
+        // Generar número de factura automáticamente
+        function generarNumeroFactura() {
+            const ahora = new Date();
+            const año = ahora.getFullYear();
+            const mes = (ahora.getMonth() + 1).toString().padStart(2, '0');
+            const dia = ahora.getDate().toString().padStart(2, '0');
+            const random = Math.floor(Math.random() * 1000).toString().padStart(3, '0');
+            
+            return `FACT-${año}${mes}${dia}-${random}`;
+        }
+
+        // Cargar todos los datos iniciales
+        async function cargarDatosIniciales() {
+            try {
+                setLoading(true);
+                await Promise.all([
+                    cargarEstadisticas(),
+                    cargarFacturas(),
+                    cargarClientes(),
+                    cargarFacturasVencidas(),
+                    cargarMetodosPago(),
+                    cargarEstadisticasDetalladas()
+                ]);
+                inicializarGrafico();
+            } catch (error) {
+                console.error('Error cargando datos iniciales:', error);
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        // Cargar estadísticas detalladas para la tabla
+        async function cargarEstadisticasDetalladas() {
+            try {
+                const { data: facturas, error } = await supabase
+                    .from('facturas')
+                    .select('*')
+                    .order('fecha_emision', { ascending: false });
+
+                if (error) throw error;
+
+                // Agrupar por mes
+                const estadisticasPorMes = {};
+                const hoy = new Date();
+                const mesActualKey = `${hoy.getFullYear()}-${(hoy.getMonth() + 1).toString().padStart(2, '0')}`;
+
+                facturas.forEach(factura => {
+                    const fecha = new Date(factura.fecha_emision);
+                    const mesKey = `${fecha.getFullYear()}-${(fecha.getMonth() + 1).toString().padStart(2, '0')}`;
+                    const nombreMes = fecha.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+                    
+                    if (!estadisticasPorMes[mesKey]) {
+                        estadisticasPorMes[mesKey] = {
+                            nombre: nombreMes.charAt(0).toUpperCase() + nombreMes.slice(1),
+                            totalFacturas: 0,
+                            totalFacturado: 0,
+                            pagadas: 0,
+                            pendientes: 0,
+                            vencidas: 0
+                        };
+                    }
+
+                    const stats = estadisticasPorMes[mesKey];
+                    stats.totalFacturas++;
+                    stats.totalFacturado += parseFloat(factura.total) || 0;
+
+                    if (factura.estado === 'pagada') {
+                        stats.pagadas++;
+                    } else if (factura.estado === 'pendiente') {
+                        stats.pendientes++;
+                        if (factura.fecha_vencimiento < hoy.toISOString().split('T')[0]) {
+                            stats.vencidas++;
+                        }
+                    }
+                });
+
+                // Actualizar resumen mensual
+                const resumenContainer = document.getElementById('resumen-mensual');
+                const statsActual = estadisticasPorMes[mesActualKey] || { 
+                    totalFacturado: 0, 
+                    pagadas: 0, 
+                    totalFacturas: 0,
+                    pendientes: 0 
+                };
+
+                resumenContainer.innerHTML = `
+                    <div class="bg-blue-50 rounded-lg p-4 text-center">
+                        <div class="text-2xl font-bold text-blue-600">${statsActual.totalFacturas}</div>
+                        <div class="text-sm text-blue-600">Facturas este mes</div>
+                    </div>
+                    <div class="bg-green-50 rounded-lg p-4 text-center">
+                        <div class="text-2xl font-bold text-green-600">$${statsActual.totalFacturado.toLocaleString('es-CO', {minimumFractionDigits: 2})}</div>
+                        <div class="text-sm text-green-600">Total facturado</div>
+                    </div>
+                    <div class="bg-purple-50 rounded-lg p-4 text-center">
+                        <div class="text-2xl font-bold text-purple-600">${statsActual.pagadas}</div>
+                        <div class="text-sm text-purple-600">Pagadas este mes</div>
+                    </div>
+                `;
+
+                // Actualizar tabla
+                const tablaContainer = document.getElementById('tabla-estadisticas');
+                let tablaHTML = '';
+
+                // Ordenar meses de más reciente a más antiguo
+                const mesesOrdenados = Object.keys(estadisticasPorMes)
+                    .sort((a, b) => b.localeCompare(a))
+                    .filter(mesKey => estadisticasPorMes[mesKey].totalFacturas > 0);
+
+                if (mesesOrdenados.length === 0) {
+                    tablaHTML = `
+                        <tr>
+                            <td colspan="6" class="px-4 py-8 text-center text-gray-500">
+                                No hay datos de facturación disponibles
+                            </td>
+                        </tr>
+                    `;
+                } else {
+                    mesesOrdenados.forEach(mesKey => {
+                        const stats = estadisticasPorMes[mesKey];
+                        const tasaCobro = stats.totalFacturas > 0 ? (stats.pagadas / stats.totalFacturas) * 100 : 0;
+                        
+                        tablaHTML += `
+                            <tr class="border-b hover:bg-gray-50">
+                                <td class="px-4 py-3 font-medium">${stats.nombre}</td>
+                                <td class="px-4 py-3">${stats.totalFacturas}</td>
+                                <td class="px-4 py-3 font-semibold">$${stats.totalFacturado.toLocaleString('es-CO', {minimumFractionDigits: 2})}</td>
+                                <td class="px-4 py-3">
+                                    <span class="text-green-600 font-medium">${stats.pagadas}</span>
+                                </td>
+                                <td class="px-4 py-3">
+                                    <span class="text-yellow-600 font-medium">${stats.pendientes}</span>
+                                    ${stats.vencidas > 0 ? `<span class="text-red-500 text-xs ml-1">(${stats.vencidas} vencidas)</span>` : ''}
+                                </td>
+                                <td class="px-4 py-3">
+                                    <span class="font-medium ${tasaCobro >= 80 ? 'text-green-600' : tasaCobro >= 60 ? 'text-yellow-600' : 'text-red-600'}">
+                                        ${tasaCobro.toFixed(1)}%
+                                    </span>
+                                </td>
+                            </tr>
+                        `;
+                    });
+                }
+
+                tablaContainer.innerHTML = tablaHTML;
+
+            } catch (error) {
+                console.error('Error cargando estadísticas detalladas:', error);
+                document.getElementById('tabla-estadisticas').innerHTML = `
+                    <tr>
+                        <td colspan="6" class="px-4 py-4 text-center text-red-600">
+                            Error cargando estadísticas: ${error.message}
+                        </td>
+                    </tr>
+                `;
+            }
+        }
+
+        // Cargar estadísticas
+        async function cargarEstadisticas() {
+            try {
+                const { data: facturas, error } = await supabase
+                    .from('facturas')
+                    .select('*');
+
+                if (error) throw error;
+
+                const hoy = new Date().toISOString().split('T')[0];
+                let totalFacturado = 0;
+                let pendientes = 0;
+                let pagadas = 0;
+                let vencidas = 0;
+
+                facturas.forEach(factura => {
+                    if (factura.estado === 'pagada') {
+                        totalFacturado += parseFloat(factura.total) || 0;
+                        pagadas++;
+                    } else if (factura.estado === 'pendiente') {
+                        pendientes++;
+                        if (factura.fecha_vencimiento < hoy) {
+                            vencidas++;
+                        }
+                    }
+                });
+
+                document.getElementById('stat-total').textContent = `$${totalFacturado.toLocaleString('es-CO')}`;
+                document.getElementById('stat-pendientes').textContent = pendientes;
+                document.getElementById('stat-pagadas').textContent = pagadas;
+                document.getElementById('stat-vencidas').textContent = vencidas;
+
+                // Actualizar badges
+                document.getElementById('badge-pendientes').textContent = `${pendientes} Pendientes`;
+                document.getElementById('badge-vencidas').textContent = `${vencidas} Vencidas`;
+
+            } catch (error) {
+                console.error('Error cargando estadísticas:', error);
+            }
+        }
+
+        // Cargar facturas
+        async function cargarFacturas() {
+            try {
+                // Cargar facturas sin relaciones
+                const { data: facturas, error } = await supabase
+                    .from('facturas')
+                    .select('*')
+                    .order('fecha_emision', { ascending: false });
+
+                if (error) throw error;
+
+                // Cargar clientes por separado
+                const { data: clientes, error: errorClientes } = await supabase
+                    .from('clientes')
+                    .select('*');
+
+                if (errorClientes) throw errorClientes;
+
+                // Combinar datos manualmente
+                const facturasCombinadas = facturas.map(factura => {
+                    const cliente = clientes.find(c => c.id === factura.cliente_id);
+                    return {
+                        ...factura,
+                        clientes: cliente || { nombre: 'Cliente no encontrado', telefono: '', direccion: '' }
+                    };
+                });
+
+                todasFacturas = facturasCombinadas;
+                mostrarFacturas(todasFacturas);
+
+            } catch (error) {
+                console.error('Error cargando facturas:', error);
+                document.getElementById('lista-facturas').innerHTML = `
+                    <div class="text-center py-4 text-red-600">
+                        Error cargando facturas: ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        // Cargar clientes para el select
+        async function cargarClientes() {
+            try {
+                const { data: clientes, error } = await supabase
+                    .from('clientes')
+                    .select('id, nombre')
+                    .eq('activo', true)
+                    .order('nombre');
+
+                if (error) throw error;
+
+                const selectCliente = document.getElementById('cliente_id');
+                selectCliente.innerHTML = '<option value="">Seleccione un cliente</option>';
+                
+                clientes.forEach(cliente => {
+                    const option = document.createElement('option');
+                    option.value = cliente.id;
+                    option.textContent = cliente.nombre;
+                    selectCliente.appendChild(option);
+                });
+
+            } catch (error) {
+                console.error('Error cargando clientes:', error);
+            }
+        }
+
+        // Cargar facturas vencidas
+        async function cargarFacturasVencidas() {
+            try {
+                const hoy = new Date().toISOString().split('T')[0];
+                
+                const { data: vencidas, error } = await supabase
+                    .from('facturas')
+                    .select('*')
+                    .eq('estado', 'pendiente')
+                    .lt('fecha_vencimiento', hoy)
+                    .order('fecha_vencimiento', { ascending: true })
+                    .limit(5);
+
+                if (error) throw error;
+
+                // Cargar clientes para combinar
+                const { data: clientes, error: errorClientes } = await supabase
+                    .from('clientes')
+                    .select('*');
+
+                const container = document.getElementById('facturas-vencidas');
+                let html = '';
+
+                if (!vencidas || vencidas.length === 0) {
+                    html = `
+                        <div class="text-center py-4 text-gray-500">
+                            No hay facturas vencidas
+                        </div>
+                    `;
+                } else {
+                    vencidas.forEach(factura => {
+                        const cliente = clientes.find(c => c.id === factura.cliente_id);
+                        const diasVencidos = Math.floor((new Date() - new Date(factura.fecha_vencimiento)) / (1000 * 60 * 60 * 24));
+                        
+                        html += `
+                            <div class="p-3 bg-red-50 border border-red-200 rounded-lg">
+                                <div class="font-medium text-red-800">Factura #${factura.id}</div>
+                                <div class="text-sm text-red-600">${cliente ? cliente.nombre : 'Cliente no encontrado'}</div>
+                                <div class="text-xs text-red-500 mt-1">Vencida hace ${diasVencidos} días</div>
+                                <div class="text-sm font-semibold text-red-700 mt-1">$${(factura.total || 0).toLocaleString('es-CO')}</div>
+                                <button onclick="marcarComoPagada(${factura.id})" 
+                                    class="w-full mt-2 bg-red-600 text-white py-1 px-3 rounded text-sm hover:bg-red-700">
+                                    Marcar como Pagada
+                                </button>
+                            </div>
+                        `;
+                    });
+                }
+
+                container.innerHTML = html;
+
+            } catch (error) {
+                console.error('Error cargando facturas vencidas:', error);
+            }
+        }
+
+        // Cargar métodos de pago
+        async function cargarMetodosPago() {
+            try {
+                const { data: facturas, error } = await supabase
+                    .from('facturas')
+                    .select('metodo_pago, total')
+                    .eq('estado', 'pagada');
+
+                if (error) throw error;
+
+                const metodos = {};
+                facturas.forEach(factura => {
+                    const metodo = factura.metodo_pago || 'efectivo';
+                    const total = parseFloat(factura.total) || 0;
+                    
+                    if (metodos[metodo]) {
+                        metodos[metodo] += total;
+                    } else {
+                        metodos[metodo] = total;
+                    }
+                });
+
+                const container = document.getElementById('metodos-pago');
+                let html = '';
+
+                Object.entries(metodos).forEach(([metodo, total]) => {
+                    const porcentaje = (total / Object.values(metodos).reduce((a, b) => a + b, 0)) * 100;
+                    html += `
+                        <div class="p-3 bg-gray-50 rounded-lg">
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="font-medium text-gray-800 capitalize">${metodo}</span>
+                                <span class="text-sm text-gray-600">${porcentaje.toFixed(1)}%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                <div class="bg-primary h-2 rounded-full" style="width: ${porcentaje}%"></div>
+                            </div>
+                            <div class="text-sm text-gray-500 mt-1">$${total.toLocaleString('es-CO')}</div>
+                        </div>
+                    `;
+                });
+
+                container.innerHTML = html;
+
+            } catch (error) {
+                console.error('Error cargando métodos de pago:', error);
+            }
+        }
+
+        // Mostrar facturas en la lista
+        function mostrarFacturas(facturas) {
+            const container = document.getElementById('lista-facturas');
+            
+            if (!facturas || facturas.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 text-gray-500">
+                        <svg class="w-12 h-12 mx-auto text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                        <p class="mt-2">No hay facturas emitidas</p>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = '';
+            facturas.forEach(factura => {
+                const fechaEmision = new Date(factura.fecha_emision).toLocaleDateString('es-ES');
+                const fechaVencimiento = new Date(factura.fecha_vencimiento).toLocaleDateString('es-ES');
+                const hoy = new Date().toISOString().split('T')[0];
+                
+                // Determinar clase de estado
+                let estadoClass = 'estado-pendiente';
+                let estadoText = 'Pendiente';
+                
+                if (factura.estado === 'pagada') {
+                    estadoClass = 'estado-pagada';
+                    estadoText = 'Pagada';
+                } else if (factura.estado === 'anulada') {
+                    estadoClass = 'estado-anulada';
+                    estadoText = 'Anulada';
+                } else if (factura.fecha_vencimiento < hoy) {
+                    estadoClass = 'estado-vencida';
+                    estadoText = 'Vencida';
+                }
+
+                html += `
+                    <div class="bg-white border-2 border-gray-100 rounded-lg p-4 hover:shadow-md transition">
+                        <div class="flex justify-between items-start mb-2">
+                            <div>
+                                <h4 class="font-semibold text-gray-800">Factura #${factura.id}</h4>
+                                <p class="text-sm text-gray-600">${factura.clientes.nombre}</p>
+                            </div>
+                            <span class="px-3 py-1 rounded-full text-xs font-medium ${estadoClass}">
+                                ${estadoText}
+                            </span>
+                        </div>
+                        
+                        <p class="text-sm text-gray-700 mb-3 line-clamp-2">${factura.servicios}</p>
+                        
+                        <div class="grid grid-cols-2 gap-4 mb-3 text-sm text-gray-600">
+                            <div>
+                                <span class="font-medium">Emisión:</span> ${fechaEmision}
+                            </div>
+                            <div>
+                                <span class="font-medium">Vencimiento:</span> ${fechaVencimiento}
+                            </div>
+                        </div>
+                        
+                        <div class="flex justify-between items-center">
+                            <div class="text-lg font-bold text-gray-800">
+                                $${(factura.total || 0).toLocaleString('es-CO', {minimumFractionDigits: 2})}
+                            </div>
+                            <div class="flex space-x-2">
+                                <button onclick="verDetallesFactura(${factura.id})" 
+                                    class="text-primary hover:text-green-700 font-medium">
+                                    Ver Detalles
+                                </button>
+                                ${factura.estado === 'pendiente' ? `
+                                    <button onclick="marcarComoPagada(${factura.id})" 
+                                        class="text-green-600 hover:text-green-800 font-medium">
+                                        Marcar como Pagada
+                                    </button>
+                                    <button onclick="anularFactura(${factura.id})" 
+                                        class="text-red-600 hover:text-red-800 font-medium">
+                                        Anular
+                                    </button>
+                                ` : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        // Filtrar facturas
+        function filtrarFacturas() {
+            const filtro = document.getElementById('filtro-estado').value;
+            const hoy = new Date().toISOString().split('T')[0];
+            
+            if (filtro === 'todos') {
+                mostrarFacturas(todasFacturas);
+            } else if (filtro === 'vencida') {
+                const filtradas = todasFacturas.filter(f => 
+                    f.estado === 'pendiente' && f.fecha_vencimiento < hoy
+                );
+                mostrarFacturas(filtradas);
+            } else {
+                const filtradas = todasFacturas.filter(f => f.estado === filtro);
+                mostrarFacturas(filtradas);
+            }
+        }
+
+        // Inicializar gráfico
+        function inicializarGrafico() {
+            const ctx = document.getElementById('facturacionChart').getContext('2d');
+            
+            // Agrupar por mes
+            const facturasPorMes = {};
+            const hoy = new Date();
+            
+            todasFacturas.forEach(factura => {
+                if (factura.estado === 'pagada') {
+                    const fecha = new Date(factura.fecha_emision);
+                    const mes = `${fecha.getFullYear()}-${(fecha.getMonth() + 1).toString().padStart(2, '0')}`;
+                    const total = parseFloat(factura.total) || 0;
+                    
+                    if (facturasPorMes[mes]) {
+                        facturasPorMes[mes] += total;
+                    } else {
+                        facturasPorMes[mes] = total;
+                    }
+                }
+            });
+
+            // Últimos 6 meses
+            const meses = [];
+            const datos = [];
+            const nombresMeses = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+            
+            for (let i = 5; i >= 0; i--) {
+                const fecha = new Date(hoy.getFullYear(), hoy.getMonth() - i, 1);
+                const mesKey = `${fecha.getFullYear()}-${(fecha.getMonth() + 1).toString().padStart(2, '0')}`;
+                meses.push(`${nombresMeses[fecha.getMonth()]} ${fecha.getFullYear()}`);
+                datos.push(facturasPorMes[mesKey] || 0);
+            }
+
+            if (facturacionChart) {
+                facturacionChart.destroy();
+            }
+
+            facturacionChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: meses,
+                    datasets: [{
+                        label: 'Facturación Mensual',
+                        data: datos,
+                        backgroundColor: '#479d22',
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return '$' + value.toLocaleString('es-CO');
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Funciones de modal
+        function mostrarModalNuevaFactura() {
+            document.getElementById('modal-nueva-factura').classList.remove('hidden');
+        }
+
+        function cerrarModal() {
+            document.getElementById('modal-nueva-factura').classList.add('hidden');
+            document.getElementById('form-nueva-factura').reset();
+            configurarFechas();
+        }
+
+        function cerrarModalDetalles() {
+            document.getElementById('modal-detalles-factura').classList.add('hidden');
+        }
+
+        // Marcar factura como pagada
+        async function marcarComoPagada(id) {
+            try {
+                setLoading(true, 'Actualizando factura...');
+
+                const { error } = await supabase
+                    .from('facturas')
+                    .update({ 
+                        estado: 'pagada',
+                        fecha_pago: new Date().toISOString().split('T')[0]
+                    })
+                    .eq('id', id);
+
+                if (error) throw error;
+
+                alert('Factura marcada como pagada exitosamente');
+                await cargarDatosIniciales();
+
+            } catch (error) {
+                console.error('Error actualizando factura:', error);
+                alert(`Error: ${error.message}`);
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        // Anular factura
+        async function anularFactura(id) {
+            if (!confirm('¿Está seguro de que desea anular esta factura?')) {
+                return;
+            }
+
+            try {
+                setLoading(true, 'Anulando factura...');
+
+                const { error } = await supabase
+                    .from('facturas')
+                    .update({ estado: 'anulada' })
+                    .eq('id', id);
+
+                if (error) throw error;
+
+                alert('Factura anulada exitosamente');
+                await cargarDatosIniciales();
+
+            } catch (error) {
+                console.error('Error anulando factura:', error);
+                alert(`Error: ${error.message}`);
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        // Ver detalles de la factura
+        async function verDetallesFactura(id) {
+            try {
+                setLoading(true, 'Cargando detalles...');
+
+                const { data: factura, error } = await supabase
+                    .from('facturas')
+                    .select('*')
+                    .eq('id', id)
+                    .single();
+
+                if (error) throw error;
+
+                // Cargar cliente por separado
+                const { data: cliente, error: errorCliente } = await supabase
+                    .from('clientes')
+                    .select('*')
+                    .eq('id', factura.cliente_id)
+                    .single();
+
+                const fechaEmision = new Date(factura.fecha_emision).toLocaleDateString('es-ES');
+                const fechaVencimiento = new Date(factura.fecha_vencimiento).toLocaleDateString('es-ES');
+                const fechaPago = factura.fecha_pago ? 
+                    new Date(factura.fecha_pago).toLocaleDateString('es-ES') : 'No pagada';
+
+                let estadoColor = 'text-gray-600';
+                switch(factura.estado) {
+                    case 'pendiente': estadoColor = 'text-yellow-600'; break;
+                    case 'pagada': estadoColor = 'text-green-600'; break;
+                    case 'vencida': estadoColor = 'text-red-600'; break;
+                    case 'anulada': estadoColor = 'text-gray-600'; break;
+                }
+
+                const contenido = `
+                    <div class="space-y-6">
+                        <!-- Encabezado -->
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <h4 class="text-lg font-bold text-gray-800">Factura #${factura.id}</h4>
+                                <p class="text-sm text-gray-600">Emitida el ${fechaEmision}</p>
+                            </div>
+                            <div class="text-right">
+                                <span class="px-3 py-1 rounded-full text-sm font-medium ${estadoColor}">
+                                    ${factura.estado.charAt(0).toUpperCase() + factura.estado.slice(1)}
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Información del Cliente -->
+                        <div class="bg-gray-50 p-4 rounded-lg">
+                            <h5 class="font-semibold text-gray-700 mb-2">Cliente</h5>
+                            <p class="text-gray-900">${cliente ? cliente.nombre : 'Cliente no encontrado'}</p>
+                            <p class="text-sm text-gray-600">${cliente ? cliente.telefono : ''}</p>
+                            <p class="text-sm text-gray-600">${cliente ? cliente.direccion : ''}</p>
+                        </div>
+
+                        <!-- Detalles de Factura -->
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="font-semibold text-gray-700">Fecha Emisión:</label>
+                                <p class="text-gray-900">${fechaEmision}</p>
+                            </div>
+                            <div>
+                                <label class="font-semibold text-gray-700">Fecha Vencimiento:</label>
+                                <p class="text-gray-900">${fechaVencimiento}</p>
+                            </div>
+                            <div>
+                                <label class="font-semibold text-gray-700">Método de Pago:</label>
+                                <p class="text-gray-900 capitalize">${factura.metodo_pago || 'No especificado'}</p>
+                            </div>
+                            <div>
+                                <label class="font-semibold text-gray-700">Fecha de Pago:</label>
+                                <p class="text-gray-900">${fechaPago}</p>
+                            </div>
+                        </div>
+
+                        <!-- Servicios -->
+                        <div>
+                            <h5 class="font-semibold text-gray-700 mb-3">Servicios Facturados</h5>
+                            <div class="bg-gray-50 rounded-lg p-4">
+                                <p class="text-gray-700 whitespace-pre-wrap">${factura.servicios}</p>
+                            </div>
+                        </div>
+
+                        <!-- Detalles financieros -->
+                        <div class="grid grid-cols-3 gap-4 pt-4 border-t border-gray-200">
+                            <div>
+                                <label class="font-semibold text-gray-700">Subtotal:</label>
+                                <p class="text-gray-900">$${(factura.subtotal || 0).toLocaleString('es-CO', {minimumFractionDigits: 2})}</p>
+                            </div>
+                            <div>
+                                <label class="font-semibold text-gray-700">IVA:</label>
+                                <p class="text-gray-900">$${(factura.iva || 0).toLocaleString('es-CO', {minimumFractionDigits: 2})}</p>
+                            </div>
+                            <div>
+                                <label class="font-semibold text-gray-700 text-lg">Total:</label>
+                                <p class="text-2xl font-bold text-gray-900">$${(factura.total || 0).toLocaleString('es-CO', {minimumFractionDigits: 2})}</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                document.getElementById('contenido-detalles').innerHTML = contenido;
+                document.getElementById('modal-detalles-factura').classList.remove('hidden');
+
+            } catch (error) {
+                console.error('Error cargando detalles:', error);
+                alert(`Error: ${error.message}`);
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        // Manejar nueva factura
+        document.getElementById('form-nueva-factura').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const formData = new FormData(e.target);
+            
+            const datos = {
+                cliente_id: parseInt(formData.get('cliente_id')),
+                numero_factura: formData.get('numero_factura'),
+                servicios: formData.get('servicios'),
+                fecha_emision: formData.get('fecha_emision'),
+                fecha_vencimiento: formData.get('fecha_vencimiento'),
+                metodo_pago: formData.get('metodo_pago'),
+                subtotal: parseFloat(formData.get('subtotal')) || 0,
+                iva: parseFloat(formData.get('iva')) || 0,
+                total: parseFloat(formData.get('total')) || 0,
+                estado: 'pendiente'
+            };
+
+            // Validar que el total sea igual a subtotal + IVA
+            const totalCalculado = datos.subtotal + datos.iva;
+            if (Math.abs(datos.total - totalCalculado) > 0.01) {
+                alert(`Error: El total (${datos.total}) debe ser igual a Subtotal (${datos.subtotal}) + IVA (${datos.iva}) = ${totalCalculado}`);
+                return;
+            }
+
+            try {
+                setLoading(true, 'Emitiendo factura...');
+
+                const { error } = await supabase
+                    .from('facturas')
+                    .insert([datos]);
+
+                if (error) throw error;
+
+                alert('Factura emitida exitosamente');
+                cerrarModal();
+                await cargarDatosIniciales();
+
+            } catch (error) {
+                console.error('Error emitiendo factura:', error);
+                alert(`Error: ${error.message}`);
+            } finally {
+                setLoading(false);
+            }
+        });
+
+        // Funciones de utilidad
+        function setLoading(loading, texto = 'Procesando...') {
+            if (loading) {
+                document.getElementById('loading-overlay').classList.remove('hidden');
+                document.getElementById('loading-text').textContent = texto;
+                document.body.classList.add('loading');
+            } else {
+                document.getElementById('loading-overlay').classList.add('hidden');
+                document.body.classList.remove('loading');
+            }
+        }
+
+        // Cerrar modales con ESC
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                cerrarModal();
+                cerrarModalDetalles();
+            }
+        });
+    </script>
+</body>
+</html>
