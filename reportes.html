@@ -3,459 +3,1261 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Analytics Servicios Públicos - Supabase</title>
-    
-    <!-- Librerías Externas -->
+    <title>Reportes - Servicios Públicos</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-    
-    <!-- Fuentes y Estilos -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; }
-        .bg-primary { background-color: #4A9D22; }
-        .text-primary { color: #4A9D22; }
-        .chart-container { position: relative; height: 300px; width: 100%; }
-        
-        .card-gradient-1 { background: linear-gradient(135deg, #059669 0%, #047857 100%); }
-        .card-gradient-2 { background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); }
-        .card-gradient-3 { background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%); }
-        .card-gradient-4 { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); }
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" integrity="sha512-..." crossorigin="anonymous" referrerpolicy="no-referrer" />
 
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
+        * { font-family: 'Poppins', sans-serif; }
+        .bg-primary { background-color: #479d22; }
+        .text-primary { color: #479d22; }
+        .bg-water { background: linear-gradient(135deg, #479d22, #3a8019); }
+        .bg-trash { background: linear-gradient(135deg, #65a30d, #4d7c0f); }
+        .bg-sewer { background: linear-gradient(135deg, #16a34a, #15803d); }
+        .bg-financial { background: linear-gradient(135deg, #7c3aed, #6d28d9); }
+        .bg-reports { background: linear-gradient(135deg, #dc2626, #b91c1c); }
+        .hover-primary:hover { background-color: #3a8019; }
+        .active-menu { background-color: rgba(255,255,255,0.2) !important; }
+        .sidebar { transition: transform 0.3s ease; }
+        @media (max-width: 768px) {
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.open { transform: translateX(0); }
+            .main-content { margin-left: 0 !important; }
+        }
+        .loading { opacity: 0.6; pointer-events: none; }
+        .chart-container { position: relative; height: 250px; width: 100%; }
+        .sidebar-group { margin-bottom: 1.5rem; }
+        .sidebar-title { 
+            color: rgba(255,255,255,0.7); 
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 0 1rem;
+            margin-bottom: 0.5rem;
+        }
+        .print-only { display: none; }
         @media print {
             .no-print { display: none !important; }
             .print-only { display: block !important; }
-            body { background-color: white; }
-            .chart-container { break-inside: avoid; height: 250px; }
-            .card-gradient-1, .card-gradient-2, .card-gradient-3, .card-gradient-4 {
-                background: white !important;
-                color: black !important;
-                border: 1px solid #ddd;
-            }
+            body { background: white; }
+            .bg-white { background: white !important; }
+            .shadow-lg { box-shadow: none !important; }
+            .rounded-xl { border-radius: 0 !important; }
+            .p-6 { padding: 1rem !important; }
+            .chart-container { height: 200px !important; }
         }
-        
-        #toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 50; }
-        .toast { transform: translateX(100%); transition: transform 0.3s ease-out; }
-        .toast.show { transform: translateX(0); }
     </style>
 </head>
-<body class="text-gray-800">
+<body class="bg-gray-100 min-h-screen">
+    
+    <!-- Mobile Menu Button -->
+    <button onclick="toggleSidebar()" class="no-print md:hidden fixed top-4 left-4 z-50 bg-primary text-white p-3 rounded-lg shadow-lg">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+        </svg>
+    </button>
 
-    <!-- Navbar -->
-    <nav class="bg-primary text-white shadow-lg no-print sticky top-0 z-40">
-        <div class="container mx-auto px-6 py-4 flex justify-between items-center">
-            <div class="flex items-center gap-3">
-                <button onclick="window.history.back()" class="p-2 bg-white/20 hover:bg-white/30 rounded-lg transition-colors duration-200 flex items-center justify-center" title="Volver atrás">
+    <!-- Sidebar Expandido -->
+    <div id="sidebar" class="sidebar no-print fixed top-0 left-0 h-full w-80 bg-primary text-white shadow-2xl z-40 overflow-y-auto">
+        <div class="p-6">
+            <div class="flex items-center justify-between mb-8">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 rounded-lg flex items-center justify-center">
+                        <img src="logo2.png" alt="">
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold">EMCAGUA APC</h1>
+                        <p class="text-green-100 text-xs">Administrador</p>
+                    </div>
+                </div>
+            </div>
+
+            <nav class="space-y-4">
+                <!-- Grupo Principal -->
+                <div class="sidebar-group">
+                    <div class="sidebar-title">Principal</div>
+                    <div class="space-y-1">
+                        <a href="index.html" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-white/10 transition">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
+                            </svg>
+                            <span>Dashboard Principal</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Grupo Clientes -->
+                <div class="sidebar-group">
+                    <div class="sidebar-title">Gestión de Clientes</div>
+                    <div class="space-y-1">
+                        <a href="admin-usuarios.html" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-white/10 transition">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                            </svg>
+                            <span>Lista de Clientes</span>
+                        </a>
+                        <a href="nuevo-cliente.html" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-white/10 transition">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                            </svg>
+                            <span>Nuevo Cliente</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Grupo Servicios -->
+                <div class="sidebar-group">
+                    <div class="sidebar-title">Servicios</div>
+                    <div class="space-y-1">
+                        <a href="servicios-agua.html" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-white/10 transition">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+                            </svg>
+                            <span>Servicio de Agua</span>
+                        </a>
+                        <a href="servicios-basura.html" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-white/10 transition">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                            </svg>
+                            <span>Recolección de Basura</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Grupo Financiero -->
+                <div class="sidebar-group">
+                    <div class="sidebar-title">Gestión Financiera</div>
+                    <div class="space-y-1">
+                        <a href="facturacion.html" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-white/10 transition">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 14l6-6m-5.5 5.5h.01m4.99 5h.01M2 12a10 10 0 1110 10M12 8v4l3 3"></path>
+                            </svg>
+                            <span>Facturación</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Grupo Reportes -->
+                <div class="sidebar-group">
+                    <div class="sidebar-title">Reportes</div>
+                    <div class="space-y-1">
+                        <a href="reportes.html" class="active-menu flex items-center space-x-3 p-3 rounded-lg hover:bg-white/10 transition">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                            </svg>
+                            <span>Reportes Generales</span>
+                        </a>
+                        <a href="inventario.html" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-white/10 transition">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7l9 5 9-5m-9 5v9M3 7l9-4 9 4M3 7v10l9 4 9-4V7"></path>
+                            </svg>
+                            <span>Inventario</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Grupo Configuración -->
+                <div class="sidebar-group">
+                    <div class="sidebar-title">Sistema</div>
+                    <div class="space-y-1">
+                        <a href="configuracion.html" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-white/10 transition">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                            </svg>
+                            <span>Configuración</span>
+                        </a>
+                    </div>
+                </div>
+
+                <hr class="my-4 border-white/20">
+                
+                <a href="login.html" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-red-500/20 transition">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
                     </svg>
-                </button>
-                <div class="p-2 bg-white/20 rounded-lg">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
-                </div>
-                <div>
-                    <h1 class="text-lg font-bold leading-tight">Servicios Públicos</h1>
-                    <p class="text-green-100 text-xs">Analytics Dashboard</p>
-                </div>
-            </div>
-            
+                    <span>Cerrar Sesión</span>
+                </a>
+            </nav>
         </div>
-    </nav>
+    </div>
 
-    <div class="container mx-auto px-4 py-8 max-w-7xl">
+    <!-- Main Content -->
+    <div class="main-content md:ml-80 p-4 md:p-8">
         
-        <!-- Controles de Filtro -->
-        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-8 no-print">
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+        <!-- Header del Reporte -->
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
+            <div class="flex justify-between items-start">
                 <div>
-                    <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Fecha Inicio</label>
-                    <input type="date" id="fecha-inicio" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition">
+                    <h2 class="text-2xl font-bold text-gray-800">Reportes Generales</h2>
+                    <p class="text-gray-600">Análisis y estadísticas del sistema</p>
                 </div>
-                <div>
-                    <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Fecha Fin</label>
-                    <input type="date" id="fecha-fin" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition">
+                <div class="flex space-x-4 no-print">
+                    <button onclick="cargarReporteMesActual()" class="bg-primary hover:bg-green-700 text-white px-4 py-2 rounded-lg font-semibold transition flex items-center space-x-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                        </svg>
+                        <span>Actualizar</span>
+                    </button>
+                    
+                    <button onclick="window.print()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-semibold transition flex items-center space-x-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path>
+                        </svg>
+                        <span>Imprimir</span>
+                    </button>
                 </div>
-                <div>
-                    <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Servicio</label>
-                    <select id="filtro-servicio" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 outline-none bg-white">
-                        <option value="todos">Todos los servicios</option>
-                        <option value="agua">Agua Potable</option>
-                        <option value="basura">Aseo / Basura</option>
-                        <option value="alcantarillado">Alcantarillado</option>
-                    </select>
-                </div>
-                <button onclick="cargarDatos()" class="bg-primary hover:bg-green-800 text-white px-6 py-2 rounded-lg font-medium transition shadow-md hover:shadow-lg flex items-center justify-center gap-2">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
-                    Actualizar
-                </button>
             </div>
             
-            <!-- Botones de Exportación -->
-            <div class="flex gap-3 mt-4 pt-4 border-t border-gray-100 justify-end">
-                <button onclick="exportarExcel()" class="text-green-700 hover:bg-green-50 px-4 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
-                    Excel
-                </button>
-                <button onclick="window.print()" class="text-blue-700 hover:bg-blue-50 px-4 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
-                    Imprimir
-                </button>
+            <!-- Selector de Fecha -->
+            <div class="mt-6 no-print">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Seleccionar Mes</label>
+                        <select id="select-mes" onchange="cambiarMes()" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                            <option value="actual">Mes Actual</option>
+                            <option value="anterior">Mes Anterior</option>
+                            <option value="custom">Personalizado</option>
+                        </select>
+                    </div>
+                    <div id="rango-fechas" class="hidden md:col-span-2">
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Fecha Inicio</label>
+                                <input type="date" id="fecha-inicio" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Fecha Fin</label>
+                                <input type="date" id="fecha-fin" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                            </div>
+                        </div>
+                        <button onclick="cargarReportePersonalizado()" class="mt-4 bg-primary hover:bg-green-700 text-white px-4 py-2 rounded-lg font-semibold transition">
+                            Generar Reporte
+                        </button>
+                    </div>
+                </div>
             </div>
         </div>
 
-        <!-- KPIs Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-            <div class="card-gradient-1 rounded-xl p-6 text-white shadow-lg transform hover:-translate-y-1 transition duration-300">
-                <p class="text-green-100 text-sm font-medium mb-1">Recaudo Total</p>
-                <h3 class="text-3xl font-bold" id="kpi-recaudo">$0</h3>
-                <p class="text-xs text-green-100 mt-2 bg-white/20 inline-block px-2 py-1 rounded">En el periodo</p>
-            </div>
-            <div class="card-gradient-2 rounded-xl p-6 text-white shadow-lg transform hover:-translate-y-1 transition duration-300">
-                <p class="text-blue-100 text-sm font-medium mb-1">Clientes Activos</p>
-                <h3 class="text-3xl font-bold" id="kpi-clientes">0</h3>
-                <p class="text-xs text-blue-100 mt-2" id="kpi-clientes-sub">Total de clientes</p>
-            </div>
-            <div class="card-gradient-3 rounded-xl p-6 text-white shadow-lg transform hover:-translate-y-1 transition duration-300">
-                <p class="text-purple-100 text-sm font-medium mb-1">Tasa de Recaudo</p>
-                <h3 class="text-3xl font-bold" id="kpi-tasa">0%</h3>
-                <p class="text-xs text-purple-100 mt-2">Vs facturación emitida</p>
-            </div>
-            <div class="card-gradient-4 rounded-xl p-6 text-white shadow-lg transform hover:-translate-y-1 transition duration-300">
-                <p class="text-yellow-100 text-sm font-medium mb-1">Cartera Mora</p>
-                <h3 class="text-3xl font-bold" id="kpi-mora">$0</h3>
-                <p class="text-xs text-yellow-100 mt-2" id="kpi-mora-count">0 clientes</p>
+        <!-- Información del Reporte (Para impresión) -->
+        <div class="print-only mb-6 p-4 border-b border-gray-300">
+            <div class="text-center">
+                <h1 class="text-3xl font-bold text-gray-800">EMCAGUA APC</h1>
+                <h2 class="text-xl text-gray-600 mt-2">Reporte Mensual de Servicios</h2>
+                <p class="text-gray-500 mt-1" id="reporte-periodo-print">Cargando período...</p>
+                <p class="text-gray-500 mt-1">Generado: <span id="fecha-generacion"></span></p>
             </div>
         </div>
 
-        <!-- Gráficos Principales -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-                <h3 class="text-lg font-bold text-gray-800 mb-4">Evolución de Recaudo</h3>
+        <!-- Resumen Ejecutivo -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+            <div class="bg-water rounded-xl shadow-lg p-6 text-white">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-green-100 text-sm mb-2">Ingresos del Mes</p>
+                        <p class="text-3xl font-bold" id="reporte-ingresos">$0</p>
+                        <p class="text-green-100 text-xs mt-2" id="reporte-ingresos-trend">+0% vs mes anterior</p>
+                    </div>
+                    <div class="bg-white/20 p-3 rounded-lg">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"></path>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-trash rounded-xl shadow-lg p-6 text-white">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-green-100 text-sm mb-2">Facturas Emitidas</p>
+                        <p class="text-3xl font-bold" id="reporte-facturas">0</p>
+                        <p class="text-green-100 text-xs mt-2" id="reporte-facturas-trend">Facturas totales</p>
+                    </div>
+                    <div class="bg-white/20 p-3 rounded-lg">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-sewer rounded-xl shadow-lg p-6 text-white">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-green-100 text-sm mb-2">Nuevos Clientes</p>
+                        <p class="text-3xl font-bold" id="reporte-nuevos-clientes">0</p>
+                        <p class="text-green-100 text-xs mt-2" id="reporte-clientes-trend">Registrados este mes</p>
+                    </div>
+                    <div class="bg-white/20 p-3 rounded-lg">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-financial rounded-xl shadow-lg p-6 text-white">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-purple-100 text-sm mb-2">Tasa de Cobro</p>
+                        <p class="text-3xl font-bold" id="reporte-tasa-cobro">0%</p>
+                        <p class="text-purple-100 text-xs mt-2" id="reporte-cobro-trend">Facturas pagadas</p>
+                    </div>
+                    <div class="bg-white/20 p-3 rounded-lg">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Gráficos y Tablas -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+            <!-- Gráfico de Ingresos Mensuales -->
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <h3 class="text-xl font-bold text-gray-800 mb-4">Ingresos Mensuales</h3>
                 <div class="chart-container">
-                    <canvas id="recaudoChart"></canvas>
+                    <canvas id="ingresosChart"></canvas>
                 </div>
             </div>
-            
-            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-                <h3 class="text-lg font-bold text-gray-800 mb-4">Clientes por Servicio</h3>
-                <div class="chart-container flex justify-center">
-                    <canvas id="serviciosChart"></canvas>
+
+            <!-- Distribución de Servicios -->
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <h3 class="text-xl font-bold text-gray-800 mb-4">Distribución de Servicios</h3>
+                <canvas id="serviciosChart" height="250"></canvas>
+            </div>
+        </div>
+
+        <!-- Detalles del Reporte -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+            <!-- Facturas del Mes -->
+            <div class="lg:col-span-2 bg-white rounded-xl shadow-lg p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-bold text-gray-800">Facturas del Mes</h3>
+                    <span class="text-sm text-gray-500" id="reporte-periodo">Cargando...</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead>
+                            <tr class="bg-gray-50">
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase"># Factura</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Cliente</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Fecha</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Estado</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-facturas" class="divide-y divide-gray-200">
+                            <tr>
+                                <td colspan="5" class="px-4 py-8 text-center text-gray-500">
+                                    Cargando facturas...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Resumen por Servicio -->
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <h3 class="text-xl font-bold text-gray-800 mb-4">Resumen por Servicio</h3>
+                <div id="resumen-servicios" class="space-y-4">
+                    <div class="text-center py-8">
+                        <div class="animate-spin rounded-full h-6 w-6 border-b-2 border-primary mx-auto"></div>
+                        <p class="text-gray-500 mt-2">Cargando resumen...</p>
+                    </div>
                 </div>
             </div>
         </div>
 
-        <!-- Tabla Clientes Recientes -->
-        <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-            <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center">
-                <h3 class="text-lg font-bold text-gray-800">Top Deudores / Mora</h3>
-                <span class="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded">Prioridad Cobro</span>
-            </div>
-            <div class="overflow-x-auto">
-                <table class="w-full text-sm text-left">
-                    <thead class="bg-gray-50 text-gray-600 uppercase text-xs font-semibold">
-                        <tr>
-                            <th class="px-6 py-3">Cliente</th>
-                            <th class="px-6 py-3">Zona</th>
-                            <th class="px-6 py-3">Deuda Total</th>
-                            <th class="px-6 py-3">Estado</th>
-                            <th class="px-6 py-3">Último Pago</th>
-                        </tr>
-                    </thead>
-                    <tbody id="tabla-mora-body" class="divide-y divide-gray-100">
-                        <tr>
-                            <td colspan="5" class="px-6 py-8 text-center text-gray-500">Cargando datos...</td>
-                        </tr>
-                    </tbody>
-                </table>
+        <!-- Análisis Detallado -->
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
+            <h3 class="text-xl font-bold text-gray-800 mb-4">Análisis Detallado</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="p-4 bg-blue-50 rounded-lg">
+                    <p class="text-sm text-blue-600 font-medium">Facturas Pagadas</p>
+                    <p class="text-2xl font-bold text-blue-800" id="analisis-pagadas">0</p>
+                    <p class="text-xs text-blue-500" id="analisis-pagadas-porcentaje">0% del total</p>
+                </div>
+                <div class="p-4 bg-yellow-50 rounded-lg">
+                    <p class="text-sm text-yellow-600 font-medium">Facturas Pendientes</p>
+                    <p class="text-2xl font-bold text-yellow-800" id="analisis-pendientes">0</p>
+                    <p class="text-xs text-yellow-500" id="analisis-pendientes-porcentaje">0% del total</p>
+                </div>
+                <div class="p-4 bg-red-50 rounded-lg">
+                    <p class="text-sm text-red-600 font-medium">Facturas Vencidas</p>
+                    <p class="text-2xl font-bold text-red-800" id="analisis-vencidas">0</p>
+                    <p class="text-xs text-red-500" id="analisis-vencidas-porcentaje">0% del total</p>
+                </div>
+                <div class="p-4 bg-green-50 rounded-lg">
+                    <p class="text-sm text-green-600 font-medium">Ingreso Promedio</p>
+                    <p class="text-2xl font-bold text-green-800" id="analisis-promedio">$0</p>
+                    <p class="text-xs text-green-500">Por factura</p>
+                </div>
             </div>
         </div>
 
+        <!-- Métodos de Pago -->
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
+            <h3 class="text-xl font-bold text-gray-800 mb-4">Métodos de Pago Utilizados</h3>
+            <div id="metodos-pago-container" class="space-y-4">
+                <div class="text-center py-4">
+                    <div class="animate-spin rounded-full h-6 w-6 border-b-2 border-primary mx-auto"></div>
+                    <p class="text-gray-500 mt-2">Cargando métodos de pago...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Observaciones y Recomendaciones -->
+        <div class="bg-white rounded-xl shadow-lg p-6">
+            <h3 class="text-xl font-bold text-gray-800 mb-4">Observaciones</h3>
+            <div id="observaciones" class="prose max-w-none">
+                <div class="text-center py-4">
+                    <div class="animate-spin rounded-full h-6 w-6 border-b-2 border-primary mx-auto"></div>
+                    <p class="text-gray-500 mt-2">Generando observaciones...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pie de Página para Impresión -->
+        <div class="print-only mt-8 pt-6 border-t border-gray-300 text-center text-gray-500 text-sm">
+            <p>Reporte generado por EMCAGUA APC - Sistema de Gestión de Servicios Públicos</p>
+            <p class="mt-1">Este es un documento oficial para fines administrativos</p>
+        </div>
     </div>
 
     <!-- Loading Overlay -->
-    <div id="loading-overlay" class="fixed inset-0 bg-white/80 backdrop-blur-sm z-50 flex flex-col items-center justify-center hidden">
-        <div class="animate-spin rounded-full h-12 w-12 border-4 border-primary border-t-transparent mb-4"></div>
-        <p class="text-gray-600 font-medium animate-pulse">Procesando datos...</p>
+    <div id="loading-overlay" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50 no-print">
+        <div class="bg-white rounded-lg p-6 flex items-center space-x-4">
+            <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+            <span class="text-gray-700">Generando reporte...</span>
+        </div>
     </div>
 
-    <!-- Toast Container -->
-    <div id="toast-container"></div>
-
     <script>
-        // ==========================================
-        // CONFIGURACIÓN SUPABASE
-        // ==========================================
+        // Configuración de Supabase
         const SUPABASE_URL = "https://jgrjgrpywtaeotuzqbsa.supabase.co";
         const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpncmpncnB5d3RhZW90dXpxYnNhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQzMTg4ODIsImV4cCI6MjA3OTg5NDg4Mn0.VN0U5ul6_LgyjS_oKzuMHrHfGF_i82NDXcM3y_gzX-g";
 
+        // Inicializar Supabase
         const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-        
-        let chartInstances = {};
-        let datosGlobales = { clientes: [], pagos: [], facturas: [] };
 
-        // Inicialización
-        document.addEventListener('DOMContentLoaded', async () => {
+        // Variables globales
+        let ingresosChart, serviciosChart;
+        let datosReporte = {};
+
+        // Inicializar la página
+        document.addEventListener('DOMContentLoaded', function() {
+            cargarReporteMesActual();
             configurarFechas();
-            await verificarConexion();
             
-            // Event listener para el filtro de servicio
-            document.getElementById('filtro-servicio').addEventListener('change', () => {
-                if (datosGlobales.clientes.length > 0) {
-                    procesarDatos();
-                }
-            });
-            
-            cargarDatos();
+            // Establecer fecha de generación
+            const ahora = new Date();
+            document.getElementById('fecha-generacion').textContent = 
+                ahora.toLocaleDateString('es-ES', { 
+                    year: 'numeric', 
+                    month: 'long', 
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
         });
 
+        // Configurar fechas por defecto
         function configurarFechas() {
             const hoy = new Date();
-            const inicioMes = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
-            document.getElementById('fecha-inicio').value = inicioMes.toISOString().split('T')[0];
-            document.getElementById('fecha-fin').value = hoy.toISOString().split('T')[0];
+            const primerDiaMes = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+            const ultimoDiaMes = new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0);
+            
+            document.getElementById('fecha-inicio').value = primerDiaMes.toISOString().split('T')[0];
+            document.getElementById('fecha-fin').value = ultimoDiaMes.toISOString().split('T')[0];
         }
 
-        async function verificarConexion() {
-            try {
-                const { data, error } = await supabase.from('clientes').select('count', { count: 'exact', head: true });
-                const statusEl = document.getElementById('connection-status');
-                if (error) throw error;
-                statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-green-400"></span> Conectado`;
-            } catch (err) {
-                console.error("Error conexión:", err);
-                const statusEl = document.getElementById('connection-status');
-                statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-red-500"></span> Error Conexión`;
-                mostrarToast('Error conectando a la base de datos', 'error');
+        // Cambiar tipo de reporte
+        function cambiarMes() {
+            const tipo = document.getElementById('select-mes').value;
+            const rangoFechas = document.getElementById('rango-fechas');
+            
+            if (tipo === 'custom') {
+                rangoFechas.classList.remove('hidden');
+            } else {
+                rangoFechas.classList.add('hidden');
+                if (tipo === 'actual') {
+                    cargarReporteMesActual();
+                } else if (tipo === 'anterior') {
+                    cargarReporteMesAnterior();
+                }
             }
         }
 
-        async function cargarDatos() {
-            setLoading(true);
+        // Cargar reporte del mes actual
+        async function cargarReporteMesActual() {
+            const hoy = new Date();
+            const primerDia = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+            const ultimoDia = new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0);
+            
+            await generarReporte(primerDia, ultimoDia);
+        }
+
+        // Cargar reporte del mes anterior
+        async function cargarReporteMesAnterior() {
+            const hoy = new Date();
+            const primerDia = new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1);
+            const ultimoDia = new Date(hoy.getFullYear(), hoy.getMonth(), 0);
+            
+            await generarReporte(primerDia, ultimoDia);
+        }
+
+        // Cargar reporte personalizado
+        async function cargarReportePersonalizado() {
+            const fechaInicio = document.getElementById('fecha-inicio').value;
+            const fechaFin = document.getElementById('fecha-fin').value;
+            
+            if (!fechaInicio || !fechaFin) {
+                alert('Por favor seleccione ambas fechas');
+                return;
+            }
+            
+            const primerDia = new Date(fechaInicio);
+            const ultimoDia = new Date(fechaFin);
+            
+            await generarReporte(primerDia, ultimoDia);
+        }
+
+        // Función principal para generar reporte
+        async function generarReporte(fechaInicio, fechaFin) {
             try {
-                const fInicio = document.getElementById('fecha-inicio').value;
-                const fFin = document.getElementById('fecha-fin').value + 'T23:59:59';
+                setLoading(true);
+                
+                // Formatear fechas para Supabase
+                const fechaInicioStr = fechaInicio.toISOString().split('T')[0];
+                const fechaFinStr = fechaFin.toISOString().split('T')[0];
+                
+                // Actualizar período mostrado
+                const periodoText = `Período: ${fechaInicio.toLocaleDateString('es-ES')} - ${fechaFin.toLocaleDateString('es-ES')}`;
+                document.getElementById('reporte-periodo').textContent = periodoText;
+                document.getElementById('reporte-periodo-print').textContent = periodoText;
+                
+                console.log(`📊 Generando reporte para ${fechaInicioStr} a ${fechaFinStr}`);
+                
+                // 1. Obtener facturas del período
+                const { data: facturas, error: errorFacturas } = await supabase
+                    .from('facturas')
+                    .select('*')
+                    .gte('fecha_emision', `${fechaInicioStr}T00:00:00.000Z`)
+                    .lte('fecha_emision', `${fechaFinStr}T23:59:59.999Z`)
+                    .order('fecha_emision', { ascending: false });
 
-                const [clientesRes, pagosRes, facturasRes] = await Promise.all([
-                    supabase.from('clientes').select('*'),
-                    supabase.from('pagos').select('*').gte('fecha_pago', fInicio).lte('fecha_pago', fFin),
-                    supabase.from('facturas').select('*').eq('estado', 'pendiente')
-                ]);
+                if (errorFacturas) throw errorFacturas;
 
-                if (clientesRes.error) throw clientesRes.error;
-                if (pagosRes.error) throw pagosRes.error;
-                if (facturasRes.error) throw facturasRes.error;
+                // 2. Obtener clientes del período
+                const { data: clientes, error: errorClientes } = await supabase
+                    .from('clientes')
+                    .select('*')
+                    .gte('created_at', `${fechaInicioStr}T00:00:00.000Z`)
+                    .lte('created_at', `${fechaFinStr}T23:59:59.999Z`);
 
-                datosGlobales = {
-                    clientes: clientesRes.data || [],
-                    pagos: pagosRes.data || [],
-                    facturas: facturasRes.data || []
+                // 3. Calcular métricas
+                const metricas = calcularMetricas(facturas, clientes, fechaInicio, fechaFin);
+                
+                // 4. Actualizar UI con los datos
+                actualizarUI(metricas, facturas);
+                
+                // 5. Generar gráficos
+                generarGraficos(metricas, facturas);
+                
+                // 6. Generar observaciones
+                generarObservaciones(metricas);
+                
+                // Guardar datos para posible exportación
+                datosReporte = {
+                    metricas,
+                    facturas,
+                    periodo: periodoText,
+                    fechaGeneracion: new Date().toLocaleDateString('es-ES')
                 };
-
-                procesarDatos();
-                mostrarToast('Datos actualizados correctamente');
+                
+                console.log('✅ Reporte generado exitosamente');
 
             } catch (error) {
-                console.error('Error cargando datos:', error);
-                mostrarToast('Error al cargar datos: ' + error.message, 'error');
+                console.error('❌ Error generando reporte:', error);
+                alert('Error al generar el reporte: ' + error.message);
             } finally {
                 setLoading(false);
             }
         }
 
-        function procesarDatos() {
-            const { clientes, pagos, facturas } = datosGlobales;
-            const servicioFiltro = document.getElementById('filtro-servicio').value;
-
-            let clientesFiltrados = clientes;
-            if (servicioFiltro !== 'todos') {
-                clientesFiltrados = clientes.filter(c => {
-                    if (servicioFiltro === 'agua') return c.servicio_agua;
-                    if (servicioFiltro === 'basura') return c.servicio_basura;
-                    if (servicioFiltro === 'alcantarillado') return c.servicio_alcantarillado;
-                    return false;
+        // Calcular métricas del reporte
+        function calcularMetricas(facturas, clientes, fechaInicio, fechaFin) {
+            const hoy = new Date();
+            let ingresosTotales = 0;
+            let facturasPagadas = 0;
+            let facturasPendientes = 0;
+            let facturasVencidas = 0;
+            let totalFacturas = facturas ? facturas.length : 0;
+            
+            // Calcular métricas de facturas
+            if (facturas && facturas.length > 0) {
+                facturas.forEach(factura => {
+                    const total = parseFloat(factura.total) || 0;
+                    
+                    if (factura.estado === 'pagada') {
+                        ingresosTotales += total;
+                        facturasPagadas++;
+                    } else if (factura.estado === 'pendiente') {
+                        facturasPendientes++;
+                        if (factura.fecha_vencimiento < hoy.toISOString().split('T')[0]) {
+                            facturasVencidas++;
+                        }
+                    }
                 });
             }
-
-            // KPIs
-            const totalRecaudo = pagos.reduce((sum, p) => sum + (parseFloat(p.monto) || 0), 0);
-            const totalDeuda = facturas.reduce((sum, f) => sum + (parseFloat(f.total) || 0), 0);
-            const clientesEnMora = new Set(facturas.map(f => f.cliente_id)).size;
-
-            document.getElementById('kpi-recaudo').textContent = formatoMoneda(totalRecaudo);
-            document.getElementById('kpi-clientes').textContent = clientesFiltrados.length;
-            document.getElementById('kpi-mora').textContent = formatoMoneda(totalDeuda);
-            document.getElementById('kpi-mora-count').textContent = `${clientesEnMora} clientes en mora`;
             
-            const totalFacturadoEstimado = totalRecaudo + totalDeuda;
-            const tasa = totalFacturadoEstimado > 0 ? (totalRecaudo / totalFacturadoEstimado) * 100 : 0;
-            document.getElementById('kpi-tasa').textContent = `${tasa.toFixed(1)}%`;
-
-            actualizarGraficoRecaudo(pagos);
-            actualizarGraficoServicios(clientes);
-            actualizarTablaMora(facturas, clientes);
-        }
-
-        function actualizarGraficoRecaudo(pagos) {
-            const agrupado = {};
-            pagos.forEach(p => {
-                const fecha = p.fecha_pago.split('T')[0];
-                agrupado[fecha] = (agrupado[fecha] || 0) + parseFloat(p.monto);
-            });
-
-            const labels = Object.keys(agrupado).sort();
-            const data = labels.map(l => agrupado[l]);
+            // Calcular tasa de cobro
+            const tasaCobro = totalFacturas > 0 ? Math.round((facturasPagadas / totalFacturas) * 100) : 0;
             
-            const labelsFormateados = labels.map(f => {
-                const date = new Date(f + 'T00:00:00');
-                return date.toLocaleDateString('es-CO', { day: '2-digit', month: 'short' });
-            });
-
-            renderChart('recaudoChart', 'line', {
-                labels: labelsFormateados,
-                datasets: [{
-                    label: 'Recaudo Diario',
-                    data: data,
-                    borderColor: '#166534',
-                    backgroundColor: 'rgba(22, 101, 52, 0.1)',
-                    fill: true,
-                    tension: 0.3
-                }]
-            });
-        }
-
-        function actualizarGraficoServicios(clientes) {
-            const data = {
-                'Agua': clientes.filter(c => c.servicio_agua).length,
-                'Basura': clientes.filter(c => c.servicio_basura).length,
-                'Alcantarillado': clientes.filter(c => c.servicio_alcantarillado).length
+            // Calcular ingreso promedio
+            const ingresoPromedio = facturasPagadas > 0 ? ingresosTotales / facturasPagadas : 0;
+            
+            // Obtener nuevos clientes
+            const nuevosClientes = clientes ? clientes.length : 0;
+            
+            return {
+                ingresosTotales,
+                totalFacturas,
+                facturasPagadas,
+                facturasPendientes,
+                facturasVencidas,
+                tasaCobro,
+                ingresoPromedio,
+                nuevosClientes,
+                fechaInicio: fechaInicio.toLocaleDateString('es-ES'),
+                fechaFin: fechaFin.toLocaleDateString('es-ES')
             };
-
-            renderChart('serviciosChart', 'doughnut', {
-                labels: Object.keys(data),
-                datasets: [{
-                    data: Object.values(data),
-                    backgroundColor: ['#3b82f6', '#10b981', '#f59e0b']
-                }]
-            });
         }
 
-        function actualizarTablaMora(facturas, clientes) {
-            const tbody = document.getElementById('tabla-mora-body');
-            tbody.innerHTML = '';
+        // Actualizar la interfaz con los datos
+        function actualizarUI(metricas, facturas) {
+            // Actualizar resumen ejecutivo
+            document.getElementById('reporte-ingresos').textContent = `$${metricas.ingresosTotales.toLocaleString('es-CO', {minimumFractionDigits: 2})}`;
+            document.getElementById('reporte-facturas').textContent = metricas.totalFacturas;
+            document.getElementById('reporte-nuevos-clientes').textContent = metricas.nuevosClientes;
+            document.getElementById('reporte-tasa-cobro').textContent = `${metricas.tasaCobro}%`;
+            
+            // Actualizar análisis detallado
+            document.getElementById('analisis-pagadas').textContent = metricas.facturasPagadas;
+            document.getElementById('analisis-pagadas-porcentaje').textContent = 
+                `${Math.round((metricas.facturasPagadas / metricas.totalFacturas) * 100) || 0}% del total`;
+            
+            document.getElementById('analisis-pendientes').textContent = metricas.facturasPendientes;
+            document.getElementById('analisis-pendientes-porcentaje').textContent = 
+                `${Math.round((metricas.facturasPendientes / metricas.totalFacturas) * 100) || 0}% del total`;
+            
+            document.getElementById('analisis-vencidas').textContent = metricas.facturasVencidas;
+            document.getElementById('analisis-vencidas-porcentaje').textContent = 
+                `${Math.round((metricas.facturasVencidas / metricas.totalFacturas) * 100) || 0}% del total`;
+            
+            document.getElementById('analisis-promedio').textContent = 
+                `$${metricas.ingresoPromedio.toLocaleString('es-CO', {minimumFractionDigits: 2})}`;
+            
+            // Actualizar tabla de facturas
+            actualizarTablaFacturas(facturas);
+            
+            // Actualizar resumen por servicio
+            actualizarResumenServicios(facturas);
+            
+            // Actualizar métodos de pago
+            actualizarMetodosPago(facturas);
+        }
 
-            const deudaPorCliente = {};
-            facturas.forEach(f => {
-                if(!deudaPorCliente[f.cliente_id]) deudaPorCliente[f.cliente_id] = 0;
-                deudaPorCliente[f.cliente_id] += parseFloat(f.total);
-            });
-
-            const topDeudores = Object.entries(deudaPorCliente)
-                .sort(([,a], [,b]) => b - a)
-                .slice(0, 5);
-
-            if (topDeudores.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="5" class="px-6 py-4 text-center text-gray-500">No hay clientes en mora</td></tr>`;
+        // Actualizar tabla de facturas
+        function actualizarTablaFacturas(facturas) {
+            const tbody = document.getElementById('tabla-facturas');
+            
+            if (!facturas || facturas.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="px-4 py-8 text-center text-gray-500">
+                            No hay facturas en este período
+                        </td>
+                    </tr>
+                `;
                 return;
             }
-
-            topDeudores.forEach(([id, monto]) => {
-                const cliente = clientes.find(c => c.id === parseInt(id));
-                if (!cliente) return;
-
-                const tr = document.createElement('tr');
-                tr.className = "hover:bg-gray-50 transition";
-                tr.innerHTML = `
-                    <td class="px-6 py-4 font-medium text-gray-900">${cliente.nombre}</td>
-                    <td class="px-6 py-4 text-gray-500">${cliente.zona || 'N/A'}</td>
-                    <td class="px-6 py-4 text-red-600 font-semibold">${formatoMoneda(monto)}</td>
-                    <td class="px-6 py-4"><span class="bg-red-100 text-red-800 text-xs px-2 py-1 rounded-full">En Mora</span></td>
-                    <td class="px-6 py-4 text-gray-500 text-sm">${cliente.ultimo_pago ? new Date(cliente.ultimo_pago).toLocaleDateString('es-CO') : 'Sin pagos'}</td>
+            
+            let html = '';
+            facturas.forEach(factura => {
+                const fecha = new Date(factura.fecha_emision).toLocaleDateString('es-ES');
+                let estadoClass = '';
+                let estadoText = '';
+                
+                switch(factura.estado) {
+                    case 'pagada':
+                        estadoClass = 'bg-green-100 text-green-800';
+                        estadoText = 'Pagada';
+                        break;
+                    case 'pendiente':
+                        estadoClass = 'bg-yellow-100 text-yellow-800';
+                        estadoText = 'Pendiente';
+                        break;
+                    case 'anulada':
+                        estadoClass = 'bg-gray-100 text-gray-800';
+                        estadoText = 'Anulada';
+                        break;
+                    default:
+                        estadoClass = 'bg-blue-100 text-blue-800';
+                        estadoText = factura.estado;
+                }
+                
+                html += `
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-4 py-3 text-sm font-medium text-gray-900">#${factura.id}</td>
+                        <td class="px-4 py-3 text-sm text-gray-500">Cliente #${factura.cliente_id}</td>
+                        <td class="px-4 py-3 text-sm text-gray-500">${fecha}</td>
+                        <td class="px-4 py-3">
+                            <span class="px-2 py-1 text-xs font-medium rounded-full ${estadoClass}">
+                                ${estadoText}
+                            </span>
+                        </td>
+                        <td class="px-4 py-3 text-sm font-medium text-gray-900">
+                            $${(factura.total || 0).toLocaleString('es-CO', {minimumFractionDigits: 2})}
+                        </td>
+                    </tr>
                 `;
-                tbody.appendChild(tr);
             });
+            
+            tbody.innerHTML = html;
         }
 
-        function renderChart(id, type, dataConfig) {
-            const ctx = document.getElementById(id).getContext('2d');
-            if (chartInstances[id]) chartInstances[id].destroy();
+        // Actualizar resumen por servicio
+        function actualizarResumenServicios(facturas) {
+            const container = document.getElementById('resumen-servicios');
             
-            chartInstances[id] = new Chart(ctx, {
-                type: type,
-                data: dataConfig,
+            // Analizar servicios (esto es un ejemplo, ajustar según tu estructura de datos)
+            const servicios = {
+                agua: { cantidad: 0, total: 0 },
+                basura: { cantidad: 0, total: 0 },
+                alcantarillado: { cantidad: 0, total: 0 }
+            };
+            
+            if (facturas && facturas.length > 0) {
+                facturas.forEach(factura => {
+                    // Aquí necesitarías analizar el campo 'servicios' de la factura
+                    // Por ahora, asumimos distribución equitativa
+                    const total = parseFloat(factura.total) || 0;
+                    const porServicio = total / 3;
+                    
+                    servicios.agua.cantidad++;
+                    servicios.agua.total += porServicio;
+                    
+                    servicios.basura.cantidad++;
+                    servicios.basura.total += porServicio;
+                    
+                    servicios.alcantarillado.cantidad++;
+                    servicios.alcantarillado.total += porServicio;
+                });
+            }
+            
+            let html = '';
+            Object.entries(servicios).forEach(([servicio, datos]) => {
+                const nombre = servicio.charAt(0).toUpperCase() + servicio.slice(1);
+                const porcentaje = servicios.agua.total > 0 ? 
+                    Math.round((datos.total / servicios.agua.total) * 100) : 0;
+                
+                html += `
+                    <div class="p-4 bg-gray-50 rounded-lg">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="font-medium text-gray-800">${nombre}</span>
+                            <span class="text-sm text-gray-600">${porcentaje}%</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-2">
+                            <div class="bg-primary h-2 rounded-full" style="width: ${porcentaje}%"></div>
+                        </div>
+                        <div class="mt-2 text-sm text-gray-500">
+                            ${datos.cantidad} facturas • $${datos.total.toLocaleString('es-CO', {minimumFractionDigits: 2})}
+                        </div>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+
+        // Actualizar métodos de pago
+        function actualizarMetodosPago(facturas) {
+            const container = document.getElementById('metodos-pago-container');
+            
+            const metodos = {};
+            if (facturas && facturas.length > 0) {
+                facturas.forEach(factura => {
+                    if (factura.estado === 'pagada') {
+                        const metodo = factura.metodo_pago || 'efectivo';
+                        const total = parseFloat(factura.total) || 0;
+                        
+                        if (metodos[metodo]) {
+                            metodos[metodo].cantidad++;
+                            metodos[metodo].total += total;
+                        } else {
+                            metodos[metodo] = { cantidad: 1, total: total };
+                        }
+                    }
+                });
+            }
+            
+            let html = '';
+            if (Object.keys(metodos).length === 0) {
+                html = `
+                    <div class="text-center py-4 text-gray-500">
+                        No hay datos de métodos de pago
+                    </div>
+                `;
+            } else {
+                // Calcular total para porcentajes
+                const totalGeneral = Object.values(metodos).reduce((sum, metodo) => sum + metodo.total, 0);
+                
+                Object.entries(metodos).forEach(([metodo, datos]) => {
+                    const porcentaje = totalGeneral > 0 ? Math.round((datos.total / totalGeneral) * 100) : 0;
+                    const nombre = metodo.charAt(0).toUpperCase() + metodo.slice(1);
+                    
+                    html += `
+                        <div class="p-4 bg-gray-50 rounded-lg">
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="font-medium text-gray-800">${nombre}</span>
+                                <span class="text-sm text-gray-600">${porcentaje}%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                <div class="bg-primary h-2 rounded-full" style="width: ${porcentaje}%"></div>
+                            </div>
+                            <div class="mt-2 text-sm text-gray-500">
+                                ${datos.cantidad} transacciones • $${datos.total.toLocaleString('es-CO', {minimumFractionDigits: 2})}
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+            
+            container.innerHTML = html;
+        }
+
+        // Generar gráficos
+        function generarGraficos(metricas, facturas) {
+            // Gráfico de ingresos (ejemplo de últimos 6 meses)
+            generarGraficoIngresos();
+            
+            // Gráfico de distribución de servicios
+            generarGraficoServicios();
+        }
+
+        // Generar gráfico de ingresos
+        function generarGraficoIngresos() {
+            const ctx = document.getElementById('ingresosChart').getContext('2d');
+            
+            if (ingresosChart) {
+                ingresosChart.destroy();
+            }
+            
+            // Datos de ejemplo para el gráfico
+            const meses = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun'];
+            const ingresos = [1500000, 1800000, 2100000, 1900000, 2200000, 2500000];
+            
+            ingresosChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: meses,
+                    datasets: [{
+                        label: 'Ingresos ($)',
+                        data: ingresos,
+                        borderColor: '#479d22',
+                        backgroundColor: 'rgba(71, 157, 34, 0.1)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    plugins: { legend: { position: 'bottom' } }
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return '$' + (value / 1000).toFixed(0) + 'K';
+                                }
+                            }
+                        }
+                    }
                 }
             });
         }
 
-        function formatoMoneda(valor) {
-            return new Intl.NumberFormat('es-CO', { 
-                style: 'currency', 
-                currency: 'COP', 
-                minimumFractionDigits: 0 
-            }).format(valor);
-        }
-
-        function setLoading(isLoading) {
-            const el = document.getElementById('loading-overlay');
-            if(isLoading) el.classList.remove('hidden');
-            else el.classList.add('hidden');
-        }
-
-        function mostrarToast(mensaje, tipo = 'success') {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-            const bgColor = tipo === 'error' ? 'bg-red-500' : 'bg-green-600';
+        // Generar gráfico de servicios
+        function generarGraficoServicios() {
+            const ctx = document.getElementById('serviciosChart').getContext('2d');
             
-            toast.className = `toast mb-3 p-4 rounded-lg shadow-lg text-white ${bgColor} flex items-center gap-2 min-w-[200px]`;
-            toast.innerHTML = `<span>${mensaje}</span>`;
+            if (serviciosChart) {
+                serviciosChart.destroy();
+            }
             
-            container.appendChild(toast);
-            requestAnimationFrame(() => toast.classList.add('show'));
-            
-            setTimeout(() => {
-                toast.classList.remove('show');
-                setTimeout(() => toast.remove(), 300);
-            }, 3000);
-        }
-
-        function exportarExcel() {
-            const wb = XLSX.utils.book_new();
-            
-            const wsData = [['Nombre', 'Teléfono', 'Zona', 'Agua', 'Basura', 'Alcantarillado']];
-            datosGlobales.clientes.forEach(c => {
-                wsData.push([
-                    c.nombre, 
-                    c.telefono, 
-                    c.zona, 
-                    c.servicio_agua ? 'SI' : 'NO', 
-                    c.servicio_basura ? 'SI' : 'NO', 
-                    c.servicio_alcantarillado ? 'SI' : 'NO'
-                ]);
+            // Datos de ejemplo
+            serviciosChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Agua', 'Basura', 'Alcantarillado', 'Mixtos'],
+                    datasets: [{
+                        data: [35, 25, 20, 20],
+                        backgroundColor: [
+                            '#479d22',
+                            '#65a30d',
+                            '#16a34a',
+                            '#ca8a04'
+                        ],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
             });
-            const ws = XLSX.utils.aoa_to_sheet(wsData);
-            XLSX.utils.book_append_sheet(wb, ws, "Clientes");
-            
-            const wsPagosData = [['Fecha', 'Cliente', 'Monto', 'Método']];
-            datosGlobales.pagos.forEach(p => {
-                const nombreCliente = datosGlobales.clientes.find(c => c.id === p.cliente_id)?.nombre || 'Desconocido';
-                wsPagosData.push([
-                    new Date(p.fecha_pago).toLocaleDateString('es-CO'), 
-                    nombreCliente, 
-                    p.monto, 
-                    p.metodo_pago
-                ]);
-            });
-            const wsPagos = XLSX.utils.aoa_to_sheet(wsPagosData);
-            XLSX.utils.book_append_sheet(wb, wsPagos, "Pagos");
-
-            XLSX.writeFile(wb, "Reporte_Servicios_Publicos.xlsx");
-            mostrarToast('Archivo Excel generado');
         }
+
+        // Generar observaciones y recomendaciones
+        function generarObservaciones(metricas) {
+            const container = document.getElementById('observaciones');
+            
+            let html = `
+                <div class="space-y-4">
+                    <div class="p-4 bg-blue-50 rounded-lg">
+                        <h4 class="font-semibold text-blue-800 mb-2">Resumen Ejecutivo</h4>
+                        <p class="text-blue-700">
+                            En el período analizado se generaron ${metricas.totalFacturas} facturas por un total de 
+                            $${metricas.ingresosTotales.toLocaleString('es-CO')}, con una tasa de cobro del ${metricas.tasaCobro}%.
+                        </p>
+                    </div>
+            `;
+            
+            if (metricas.tasaCobro < 70) {
+                html += `
+                    <div class="p-4 bg-yellow-50 rounded-lg">
+                        <h4 class="font-semibold text-yellow-800 mb-2"><i class="fa-solid fa-triangle-exclamation"></i> Atención Requerida</h4>
+                        <p class="text-yellow-700">
+                            La tasa de cobro (${metricas.tasaCobro}%) está por debajo del nivel óptimo (70%+). 
+                            Se recomienda implementar estrategias de cobranza para las ${metricas.facturasPendientes} facturas pendientes.
+                        </p>
+                    </div>
+                `;
+            }
+            
+            if (metricas.facturasVencidas > 0) {
+                html += `
+                    <div class="p-4 bg-red-50 rounded-lg">
+                        <h4 class="font-semibold text-red-800 mb-2"><i class="fa-solid fa-bell"></i> Acción Inmediata</h4>
+                        <p class="text-red-700">
+                            Existen ${metricas.facturasVencidas} facturas vencidas que requieren atención inmediata 
+                            para evitar pérdidas financieras.
+                        </p>
+                    </div>
+                `;
+            }
+            
+            if (metricas.nuevosClientes > 0) {
+                html += `
+                    <div class="p-4 bg-green-50 rounded-lg">
+                        <h4 class="font-semibold text-green-800 mb-2"> <i class="fa-solid fa-arrow-up-right-dots"></i> Crecimiento Positivo</h4>
+                        <p class="text-green-700">
+                            Se registraron ${metricas.nuevosClientes} nuevos clientes en el período, 
+                            indicando un crecimiento saludable de la base de clientes.
+                        </p>
+                    </div>
+                `;
+            }
+            
+            html += `
+                    <div class="p-4 bg-gray-50 rounded-lg">
+                        <h4 class="font-semibold text-gray-800 mb-2"><i class="fa-regular fa-note-sticky"></i> Recomendaciones</h4>
+                        <ul class="list-disc pl-5 text-gray-700 space-y-1">
+                            <li>Implementar seguimiento automatizado de facturas pendientes</li>
+                            <li>Establecer recordatorios de pago para clientes con facturas próximas a vencer</li>
+                            <li>Revisar estrategias de fidelización para nuevos clientes</li>
+                            <li>Analizar métodos de pago preferidos por los clientes</li>
+                        </ul>
+                    </div>
+                </div>
+            `;
+            
+            container.innerHTML = html;
+        }
+
+        // Generar PDF (función de ejemplo)
+        function generarPDF() {
+            alert('Funcionalidad de exportación a PDF en desarrollo.\nPara guardar el reporte, use la opción de imprimir y seleccione "Guardar como PDF" en las opciones de impresión.');
+        }
+
+        // Toggle sidebar on mobile
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+        }
+
+        // Función para mostrar/ocultar loading
+        function setLoading(loading) {
+            const overlay = document.getElementById('loading-overlay');
+            if (loading) {
+                overlay.classList.remove('hidden');
+                document.body.classList.add('loading');
+            } else {
+                overlay.classList.add('hidden');
+                document.body.classList.remove('loading');
+            }
+        }
+
+        // Widget de accesibilidad (copiado del dashboard)
+        (function () {
+            'use strict';
+            
+            const CONFIG = {
+                storageKey: 'accessibility_preferences',
+                buttonSize: 56,
+                panelWidth: 280,
+                animationDuration: 250,
+                colors: {
+                    primary: '#2563eb',
+                    primaryHover: '#1e40af',
+                    dark: '#1e293b',
+                    darkHover: '#0f172a'
+                }
+            };
+
+            const style = document.createElement("style");
+            style.innerHTML = `
+                :root {
+                    --acc-primary: ${CONFIG.colors.primary};
+                    --acc-primary-hover: ${CONFIG.colors.primaryHover};
+                    --acc-dark: ${CONFIG.colors.dark};
+                    --acc-dark-hover: ${CONFIG.colors.darkHover};
+                    --acc-transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+                }
+
+                .acc-float-btn {
+                    position: fixed !important;
+                    bottom: 20px !important;
+                    right: 20px !important;
+                    width: ${CONFIG.buttonSize}px;
+                    height: ${CONFIG.buttonSize}px;
+                    border-radius: 50%;
+                    background: var(--acc-primary);
+                    color: white;
+                    border: none;
+                    cursor: pointer;
+                    font-size: 28px;
+                    box-shadow: 0 4px 20px rgba(37, 99, 235, 0.4);
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    z-index: 99999;
+                    transition: var(--acc-transition);
+                    outline: none;
+                    user-select: none;
+                    transform: none !important;
+                }
+                
+                .acc-float-btn:hover { transform: scale(1.1) !important; }
+                .acc-float-btn:active { transform: scale(0.95) !important; }
+                
+                .acc-panel {
+                    position: fixed;
+                    bottom: 90px;
+                    right: 20px;
+                    width: ${CONFIG.panelWidth}px;
+                    max-height: 80vh;
+                    background: white;
+                    border-radius: 16px;
+                    padding: 20px;
+                    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+                    z-index: 99998;
+                    display: none;
+                    animation: fadeInUp ${CONFIG.animationDuration}ms cubic-bezier(0.4, 0, 0.2, 1);
+                    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+                    overflow-y: auto;
+                }
+                
+                .acc-panel.active { display: block; }
+                
+                @keyframes fadeInUp {
+                    from { opacity: 0; transform: translateY(15px); }
+                    to { opacity: 1; transform: translateY(0); }
+                }
+                
+                /* Estilos para opciones de accesibilidad */
+                .acc-dark { filter: invert(1) hue-rotate(180deg); background-color: #0f172a !important; }
+                .acc-dark img, .acc-dark video, .acc-dark iframe { filter: invert(1) hue-rotate(180deg); }
+                .acc-contrast { filter: contrast(150%) !important; }
+                .acc-bigger { font-size: 110% !important; line-height: 1.5 !important; }
+                .acc-bigger.acc-bigger-level-2 { font-size: 125% !important; line-height: 1.6 !important; }
+                .acc-bigger.acc-bigger-level-3 { font-size: 150% !important; line-height: 1.7 !important; }
+                .acc-highlight-links a {
+                    background-color: rgba(254, 249, 195, 0.8) !important;
+                    padding: 4px 8px !important;
+                    margin: 2px 0 !important;
+                    border: 2px solid #f59e0b !important;
+                    border-radius: 6px !important;
+                    text-decoration: underline !important;
+                    color: #1e40af !important;
+                    font-weight: 600 !important;
+                }
+            `;
+            document.head.appendChild(style);
+
+            const state = {
+                bigger: 0,
+                contrast: false,
+                dark: false,
+                cursor: false,
+                spacing: false,
+                highlightLinks: false,
+                panelOpen: false
+            };
+
+            const utils = {
+                savePreferences() {
+                    try {
+                        localStorage.setItem(CONFIG.storageKey, JSON.stringify(state));
+                    } catch (e) {
+                        console.warn('No se pudieron guardar las preferencias:', e);
+                    }
+                },
+
+                loadPreferences() {
+                    try {
+                        const saved = localStorage.getItem(CONFIG.storageKey);
+                        if (saved) {
+                            const parsed = JSON.parse(saved);
+                            Object.assign(state, parsed);
+                            this.applyAllStates();
+                        }
+                    } catch (e) {
+                        console.warn('No se pudieron cargar las preferencias:', e);
+                    }
+                },
+
+                applyAllStates() {
+                    Object.keys(state).forEach(key => {
+                        if (key !== 'panelOpen' && state[key]) {
+                            this.toggleClass(key, true, state[key]);
+                        }
+                    });
+                },
+
+                toggleClass(className, force, level = 1) {
+                    const classMap = {
+                        bigger: 'acc-bigger',
+                        contrast: 'acc-contrast',
+                        dark: 'acc-dark',
+                        cursor: 'acc-cursor',
+                        spacing: 'acc-spacing',
+                        highlightLinks: 'acc-highlight-links'
+                    };
+                    
+                    if (className === 'bigger') {
+                        document.body.classList.remove('acc-bigger', 'acc-bigger-level-2', 'acc-bigger-level-3');
+                        if (force && level > 0) {
+                            document.body.classList.add('acc-bigger');
+                            if (level >= 2) document.body.classList.add(`acc-bigger-level-${level}`);
+                        }
+                    } else {
+                        document.body.classList.toggle(classMap[className], force);
+                    }
+                }
+            };
+
+            const btn = document.createElement("button");
+            btn.className = "acc-float-btn no-print";
+            btn.innerHTML = "Acc";
+            btn.setAttribute('aria-label', 'Abrir panel de accesibilidad');
+            btn.setAttribute('aria-expanded', 'false');
+
+            const panel = document.createElement("div");
+            panel.className = "acc-panel";
+            panel.innerHTML = `
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; padding-bottom: 12px; border-bottom: 2px solid #e2e8f0;">
+                    <h3 style="font-size: 19px; margin: 0; color: #1e3a8a; font-weight: 600;">Accesibilidad</h3>
+                    <button class="acc-close-btn" aria-label="Cerrar panel" style="background: none; border: none; font-size: 24px; cursor: pointer; color: #64748b; padding: 0; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: 6px;">×</button>
+                </div>
+                <button class="acc-btn" data-opt="bigger" style="width: 100%; background: #f8fafc; border: 2px solid transparent; padding: 12px 16px; border-radius: 10px; margin: 8px 0; cursor: pointer; font-size: 14px; font-weight: 500; display: flex; align-items: center; justify-content: space-between; color: #334155;">
+                    <span><span style="font-size: 18px; margin-right: 10px;">🔍</span>Aumentar texto</span>
+                    <span style="opacity: 0; transition: opacity 0.2s ease; color: #22c55e; font-size: 18px;">✓</span>
+                </button>
+                <button class="acc-btn" data-opt="contrast" style="width: 100%; background: #f8fafc; border: 2px solid transparent; padding: 12px 16px; border-radius: 10px; margin: 8px 0; cursor: pointer; font-size: 14px; font-weight: 500; display: flex; align-items: center; justify-content: space-between; color: #334155;">
+                    <span><span style="font-size: 18px; margin-right: 10px;">◐</span>Contraste alto</span>
+                    <span style="opacity: 0; transition: opacity 0.2s ease; color: #22c55e; font-size: 18px;">✓</span>
+                </button>
+                <button class="acc-btn" data-opt="dark" style="width: 100%; background: #f8fafc; border: 2px solid transparent; padding: 12px 16px; border-radius: 10px; margin: 8px 0; cursor: pointer; font-size: 14px; font-weight: 500; display: flex; align-items: center; justify-content: space-between; color: #334155;">
+                    <span><span style="font-size: 18px; margin-right: 10px;">🌙</span>Modo oscuro</span>
+                    <span style="opacity: 0; transition: opacity 0.2s ease; color: #22c55e; font-size: 18px;">✓</span>
+                </button>
+                <button class="acc-btn" data-opt="highlightLinks" style="width: 100%; background: #f8fafc; border: 2px solid transparent; padding: 12px 16px; border-radius: 10px; margin: 8px 0; cursor: pointer; font-size: 14px; font-weight: 500; display: flex; align-items: center; justify-content: space-between; color: #334155;">
+                    <span><span style="font-size: 18px; margin-right: 10px;">🔗</span>Resaltar enlaces</span>
+                    <span style="opacity: 0; transition: opacity 0.2s ease; color: #22c55e; font-size: 18px;">✓</span>
+                </button>
+            `;
+
+            document.body.appendChild(btn);
+            document.body.appendChild(panel);
+
+            btn.addEventListener('click', () => {
+                state.panelOpen = !state.panelOpen;
+                panel.classList.toggle('active', state.panelOpen);
+                btn.setAttribute('aria-expanded', state.panelOpen);
+            });
+
+            panel.querySelector('.acc-close-btn').addEventListener('click', () => {
+                state.panelOpen = false;
+                panel.classList.remove('active');
+                btn.setAttribute('aria-expanded', 'false');
+                btn.focus();
+            });
+
+            panel.addEventListener('click', (e) => {
+                const button = e.target.closest('.acc-btn');
+                if (!button) return;
+
+                const opt = button.getAttribute('data-opt');
+                if (!opt) return;
+
+                state[opt] = !state[opt];
+                utils.toggleClass(opt, state[opt]);
+                utils.savePreferences();
+                
+                // Actualizar estado visual del botón
+                const check = button.querySelector('span:last-child');
+                check.style.opacity = state[opt] ? '1' : '0';
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && state.panelOpen) {
+                    state.panelOpen = false;
+                    panel.classList.remove('active');
+                    btn.setAttribute('aria-expanded', 'false');
+                    btn.focus();
+                }
+            });
+
+            utils.loadPreferences();
+        })();
     </script>
 </body>
 </html>

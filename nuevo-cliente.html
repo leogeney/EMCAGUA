@@ -12,33 +12,37 @@
         .bg-primary { background-color: #479d22; }
         .text-primary { color: #479d22; }
         .loading { opacity: 0.6; pointer-events: none; }
+        
+        /* Estilos para los badges de estrato */
+        .estrato-badge-1 { background-color: #dbeafe; color: #1e40af; }
+        .estrato-badge-2 { background-color: #d1fae5; color: #065f46; }
+        .estrato-badge-3 { background-color: #fef3c7; color: #92400e; }
+        .estrato-badge-4 { background-color: #fce7f3; color: #be185d; }
+        .estrato-badge-5 { background-color: #e0e7ff; color: #3730a3; }
+        .estrato-badge-6 { background-color: #f3e8ff; color: #6b21a8; }
     </style>
 </head>
 <body class="bg-gray-100 min-h-screen">
     
     <!-- Header -->
-    <div class="bg-primary text-white shadow-lg">
-        <div class="container mx-auto px-4 py-4">
-            <div class="flex justify-between items-center">
-                <div class="flex items-center space-x-3">
-                    <a href="dashboard-admin.html" class="flex items-center space-x-3">
-                        <div class="w-10 h-10 bg-white/20 rounded-lg flex items-center justify-center">
-                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
-                            </svg>
-                        </div>
-                        <div>
-                            <h1 class="text-xl font-bold">Panel Admin</h1>
-                            <p class="text-green-100 text-xs">Servicios Públicos</p>
-                        </div>
-                    </a>
+    <nav class="bg-primary text-white shadow-lg no-print sticky top-0 z-40">
+        <div class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <button onclick="window.history.back()" class="p-2 bg-white/20 hover:bg-white/30 rounded-lg transition-colors duration-200 flex items-center justify-center" title="Volver atrás">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+                    </svg>
+                </button>
+                <div class="p-2 rounded-lg">
+                    <img src="logo.png" alt="" width="50px">
                 </div>
-                <a href="dashboard-admin.html" class="bg-white/20 hover:bg-white/30 px-4 py-2 rounded-lg transition">
-                    ← Volver al Dashboard
-                </a>
+                <div>
+                    <h1 class="text-2xl font-bold leading-tight">EMCAGUA APC</h1>
+                    <p class="text-green-100 text-sm">Nuevo Cliente</p>
+                </div>
             </div>
         </div>
-    </div>
+    </nav>
 
     <!-- Main Content -->
     <div class="container mx-auto px-4 py-8">
@@ -73,9 +77,22 @@
                                 class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                                 placeholder="Ej: 123456789">
                         </div>
+                        
+                        <!-- NUEVO CAMPO: CORREO ELECTRÓNICO -->
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                                Correo Electrónico
+                            </label>
+                            <input type="email" id="email" name="email"
+                                class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                                placeholder="Ej: cliente@ejemplo.com">
+                            <p class="text-sm text-gray-500 mt-2">
+                                Campo opcional. Se utilizará para enviar facturas y notificaciones.
+                            </p>
+                        </div>
                     </div>
 
-                    <!-- Dirección -->
+                    <!-- Dirección y Estrato -->
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-2">
@@ -88,18 +105,87 @@
 
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-2">
+                                Estrato *
+                            </label>
+                            <select id="estrato" name="estrato" required
+                                class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                                onchange="actualizarBadgeEstrato()">
+                                <option value="">Seleccione un estrato</option>
+                                <option value="1">Estrato 1</option>
+                                <option value="2">Estrato 2</option>
+                                <option value="3">Estrato 3</option>
+                                <option value="4">Estrato 4</option>
+                                <option value="5">Estrato 5</option>
+                                <option value="6">Estrato 6</option>
+                            </select>
+                            <div id="badge-estrato" class="mt-2 hidden">
+                                <span id="texto-badge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Barrio -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
                                 Barrio *
                             </label>
                             <select id="barrio" name="barrio" required
                                 class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
                                 <option value="">Seleccione un barrio</option>
-                                <option value="Centro">Centro</option>
-                                <option value="Norte">Norte</option>
-                                <option value="Sur">Sur</option>
-                                <option value="Este">Este</option>
-                                <option value="Oeste">Oeste</option>
-                                <option value="Otro">Otro</option>
+                                <option value="Calle Magdalena">Calle Magdalena</option>
+                                <option value="Barrio el Libano">Barrio el Libano</option>
+                                <option value="Calle nueva">Calle nueva</option>
+                                <option value="Sector Norte">Sector Norte</option>
+                                <option value="Juan 23">Juan 23</option>
+                                <option value="Bomberos">Bomberos</option>
+                                <option value="Invasion">Invasion</option>
+                                <option value="2 de Octubre">2 de Octubre</option>
+                                <option value="Veredas Guamalito">Veredas Guamalito</option>
+                                <option value="Santa-ines">Santa-ines</option>
+                                <option value="Calle Bolivar">Calle Bolivar</option>
+                                <option value="Carretero">Carretero</option>
+                                <option value="San Rafael">San Rafael</option>
+                                <option value="El Tigre">El Tigre</option>
+                                <option value="La Bomba">La Bomba</option>
+                                <option value="Pueblo nuevo">Pueblo nuevo</option>
+                                <option value="La Conejera">La Conejera</option>
+                                <option value="Filo de la virgen">Filo de la virgen</option>
+                                <option value="Veredas Tierra-azul">Veredas Tierra-azul</option>
+                                <option value="La Fabrica">La Fabrica</option>
+                                <option value="El Parque">El Parque</option>
+                                <option value="El Cementerio">El Cementerio</option>
+                                <option value="El Puente">El Puente</option>
+                                <option value="Otras Veredas">Otras Veredas</option>
                             </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                                Zona
+                            </label>
+                            <div id="zona-info" class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg bg-gray-50">
+                                <span class="text-gray-500">Seleccione un barrio</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Información de Estrato -->
+                    <div id="info-estrato" class="hidden bg-blue-50 border border-blue-200 rounded-lg p-4">
+                        <h4 class="font-semibold text-blue-800 mb-2">Información del Estrato</h4>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+                            <div>
+                                <span class="font-medium text-blue-700">Tarifa Base:</span>
+                                <span id="tarifa-base" class="text-blue-600 ml-2">$0</span>
+                            </div>
+                            <div>
+                                <span class="font-medium text-blue-700">Valor m³:</span>
+                                <span id="valor-m3" class="text-blue-600 ml-2">$0</span>
+                            </div>
+                            <div>
+                                <span class="font-medium text-blue-700">Subsidio/Cargo:</span>
+                                <span id="subsidio-cargo" class="text-blue-600 ml-2">0%</span>
+                            </div>
                         </div>
                     </div>
 
@@ -114,7 +200,6 @@
                                     class="w-5 h-5 text-primary rounded focus:ring-primary">
                                 <div>
                                     <span class="font-medium text-gray-700">Servicio de Agua</span>
-                                    <p class="text-sm text-gray-500">$25/mes</p>
                                 </div>
                             </label>
 
@@ -123,7 +208,6 @@
                                     class="w-5 h-5 text-primary rounded focus:ring-primary">
                                 <div>
                                     <span class="font-medium text-gray-700">Recolección Basura</span>
-                                    <p class="text-sm text-gray-500">$15/mes</p>
                                 </div>
                             </label>
 
@@ -132,7 +216,6 @@
                                     class="w-5 h-5 text-primary rounded focus:ring-primary">
                                 <div>
                                     <span class="font-medium text-gray-700">Alcantarillado</span>
-                                    <p class="text-sm text-gray-500">$20/mes</p>
                                 </div>
                             </label>
                         </div>
@@ -162,11 +245,12 @@
                         <label class="block text-sm font-medium text-gray-700 mb-2">
                             Días de Pago
                         </label>
-                        <input type="number" id="dias_pago" name="dias_pago" value="0"
+                        <input type="number" id="dias_pago" name="dias_pago" value="30"
                             class="w-full md:w-48 px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-                            placeholder="0">
+                            placeholder="30"
+                            min="-365" max="365">
                         <p class="text-sm text-gray-500 mt-2">
-                            Número positivo: días de adelanto, negativo: días de mora
+                            Número positivo: días de adelanto, negativo: días de mora. Por defecto: 30 días.
                         </p>
                     </div>
 
@@ -180,10 +264,10 @@
                             <span>Guardar Cliente</span>
                         </button>
                         
-                        <a href="index.html" 
-                            class="flex-1 bg-gray-500 hover:bg-gray-600 text-white py-4 px-6 rounded-lg font-semibold transition text-center">
+                        <button type="button" onclick="window.history.back()"
+                            class="flex-1 bg-gray-500 hover:bg-gray-600 text-white py-4 px-6 rounded-lg font-semibold transition">
                             Cancelar
-                        </a>
+                        </button>
                     </div>
                 </form>
             </div>
@@ -231,12 +315,128 @@
         // Inicializar Supabase
         const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+        // Configuración de tarifas por estrato
+        const TARIFAS_POR_ESTRATO = {
+            1: { 
+                tarifa_base: 5000,
+                valor_m3: 800,
+                subsidio: 0.40, // 40% de subsidio
+                tipo: 'subsidio'
+            },
+            2: { 
+                tarifa_base: 7000,
+                valor_m3: 1200,
+                subsidio: 0.20, // 20% de subsidio
+                tipo: 'subsidio'
+            },
+            3: { 
+                tarifa_base: 10000,
+                valor_m3: 2000,
+                cargo: 0.10, // 10% de cargo
+                tipo: 'cargo'
+            },
+            4: { 
+                tarifa_base: 15000,
+                valor_m3: 2500,
+                cargo: 0.20, // 20% de cargo
+                tipo: 'cargo'
+            },
+            5: { 
+                tarifa_base: 20000,
+                valor_m3: 3000,
+                cargo: 0.30, // 30% de cargo
+                tipo: 'cargo'
+            },
+            6: { 
+                tarifa_base: 25000,
+                valor_m3: 3500,
+                cargo: 0.40, // 40% de cargo
+                tipo: 'cargo'
+            }
+        };
+
+        // Mapeo de barrios a zonas
+        const BARRIOS_ZONAS = {
+            'Calle Magdalena': 'El Carmen',
+            'Barrio el Libano': 'El Carmen',
+            'Calle nueva': 'El Carmen',
+            'Sector Norte': 'Guamalito',
+            'Juan 23': 'Guamalito',
+            'Bomberos': 'Guamalito',
+            'Invasion': 'Guamalito',
+            '2 de Octubre': 'Guamalito',
+            'Veredas Guamalito': 'Guamalito',
+            'Santa-ines': 'Santa Ines',
+            'Calle Bolivar': 'El Carmen',
+            'Carretero': 'El Carmen',
+            'San Rafael': 'El Carmen',
+            'El Tigre': 'El Carmen',
+            'La Bomba': 'El Carmen',
+            'Pueblo nuevo': 'El Carmen',
+            'La Conejera': 'El Carmen',
+            'Filo de la virgen': 'El Carmen',
+            'Veredas Tierra-azul': 'Tierra azul',
+            'La Fabrica': 'El Carmen',
+            'El Parque': 'El Carmen',
+            'El Cementerio': 'El Carmen',
+            'El Puente': 'El Carmen',
+            'Otras Veredas': 'Veredas'
+        };
+
         // Elementos del DOM
         const form = document.getElementById('form-nuevo-cliente');
         const btnGuardar = document.getElementById('btn-guardar');
         const loadingOverlay = document.getElementById('loading-overlay');
         const mensajeExito = document.getElementById('mensaje-exito');
         const mensajeError = document.getElementById('mensaje-error');
+        const selectBarrio = document.getElementById('barrio');
+        const zonaInfo = document.getElementById('zona-info');
+        const selectEstrato = document.getElementById('estrato');
+        const badgeEstrato = document.getElementById('badge-estrato');
+        const textoBadge = document.getElementById('texto-badge');
+        const infoEstrato = document.getElementById('info-estrato');
+        const tarifaBase = document.getElementById('tarifa-base');
+        const valorM3 = document.getElementById('valor-m3');
+        const subsidioCargo = document.getElementById('subsidio-cargo');
+
+        // Función para actualizar la zona cuando se selecciona un barrio
+        selectBarrio.addEventListener('change', function() {
+            const barrioSeleccionado = this.value;
+            const zona = BARRIOS_ZONAS[barrioSeleccionado] || 'No especificada';
+            zonaInfo.innerHTML = `<span class="font-semibold text-gray-800">${zona}</span>`;
+        });
+
+        // Función para actualizar el badge del estrato
+        window.actualizarBadgeEstrato = function() {
+            const estrato = selectEstrato.value;
+            
+            if (estrato) {
+                const tarifa = TARIFAS_POR_ESTRATO[estrato];
+                const badgeClass = `estrato-badge-${estrato}`;
+                
+                // Actualizar badge
+                textoBadge.textContent = `Estrato ${estrato}`;
+                textoBadge.className = `inline-flex items-center px-3 py-1 rounded-full text-xs font-bold ${badgeClass}`;
+                badgeEstrato.classList.remove('hidden');
+                
+                // Actualizar información de tarifas
+                tarifaBase.textContent = `$${tarifa.tarifa_base.toLocaleString('es-CO')}`;
+                valorM3.textContent = `$${tarifa.valor_m3.toLocaleString('es-CO')}`;
+                
+                if (tarifa.tipo === 'subsidio') {
+                    subsidioCargo.textContent = `-${(tarifa.subsidio * 100).toFixed(0)}% (Subsidio)`;
+                    subsidioCargo.className = 'text-green-600 ml-2';
+                } else {
+                    subsidioCargo.textContent = `+${(tarifa.cargo * 100).toFixed(0)}% (Cargo)`;
+                    subsidioCargo.className = 'text-orange-600 ml-2';
+                }
+                
+                infoEstrato.classList.remove('hidden');
+            } else {
+                badgeEstrato.classList.add('hidden');
+                infoEstrato.classList.add('hidden');
+            }
+        };
 
         // Función para mostrar/ocultar loading
         function setLoading(loading) {
@@ -270,6 +470,26 @@
             mensajeExito.classList.add('hidden');
         }
 
+        // Validación de email en tiempo real
+        document.getElementById('email').addEventListener('blur', function() {
+            if (this.value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.value)) {
+                this.setCustomValidity('Por favor ingrese un correo electrónico válido');
+                this.classList.add('border-red-500');
+            } else {
+                this.setCustomValidity('');
+                this.classList.remove('border-red-500');
+            }
+        });
+
+        document.getElementById('email').addEventListener('input', function() {
+            if (this.value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.value)) {
+                this.classList.add('border-yellow-500');
+            } else {
+                this.classList.remove('border-yellow-500');
+                this.classList.remove('border-red-500');
+            }
+        });
+
         // Manejar envío del formulario
         form.addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -289,17 +509,25 @@
                 return;
             }
 
+            // Validar que se haya seleccionado un estrato
+            if (!selectEstrato.value) {
+                mostrarError('Debe seleccionar un estrato');
+                return;
+            }
+
             // Preparar datos
             const datosCliente = {
                 nombre: document.getElementById('nombre').value.trim(),
                 telefono: document.getElementById('telefono').value.trim(),
+                email: document.getElementById('email').value.trim() || null, // NUEVO: campo email
                 direccion: document.getElementById('direccion').value.trim(),
                 barrio: document.getElementById('barrio').value,
+                estrato: parseInt(document.getElementById('estrato').value),
                 servicio_agua: document.getElementById('servicio_agua').checked,
                 servicio_basura: document.getElementById('servicio_basura').checked,
                 servicio_alcantarillado: document.getElementById('servicio_alcantarillado').checked,
-                activo: document.querySelector('input[name="activo"]:checked').value === 'true',
-                dias_pago: parseInt(document.getElementById('dias_pago').value) || 0,
+                activo: true,
+                                dias_pago: parseInt(document.getElementById('dias_pago').value) || 30,
                 created_at: new Date().toISOString()
             };
 
@@ -317,15 +545,18 @@
                 }
 
                 // Éxito
-                mostrarExito(`Cliente "${datosCliente.nombre}" registrado exitosamente. Redirigiendo al dashboard...`);
+                mostrarExito(`Cliente "${datosCliente.nombre}" registrado exitosamente. Estrato ${datosCliente.estrato}. Redirigiendo al dashboard...`);
                 
                 // Limpiar formulario
                 form.reset();
-                document.getElementById('dias_pago').value = '0';
+                document.getElementById('dias_pago').value = '30';
+                badgeEstrato.classList.add('hidden');
+                infoEstrato.classList.add('hidden');
+                zonaInfo.innerHTML = '<span class="text-gray-500">Seleccione un barrio</span>';
                 
                 // Redirigir después de 2 segundos
                 setTimeout(() => {
-                    window.location.href = 'index.html';
+                    window.location.href = 'admin-usuarios.html';
                 }, 2000);
 
             } catch (error) {
@@ -352,6 +583,750 @@
                 this.setCustomValidity('');
             }
         });
+
+        // Inicializar información de zona para el primer barrio seleccionado por defecto
+        selectBarrio.dispatchEvent(new Event('change'));
+
+        // Widget de accesibilidad (sin cambios)
+        (function () {
+            'use strict';
+            
+            // ====== Configuración ======
+            const CONFIG = {
+              storageKey: 'accessibility_preferences',
+              buttonSize: 56,
+              panelWidth: 280,
+              animationDuration: 250,
+              colors: {
+                primary: '#2563eb',
+                primaryHover: '#1e40af',
+                dark: '#1e293b',
+                darkHover: '#0f172a'
+              }
+            };
+
+            // ====== Estilos globales mejorados ======
+            const style = document.createElement("style");
+            style.innerHTML = `
+              /* Variables CSS para fácil personalización */
+              :root {
+                --acc-primary: ${CONFIG.colors.primary};
+                --acc-primary-hover: ${CONFIG.colors.primaryHover};
+                --acc-dark: ${CONFIG.colors.dark};
+                --acc-dark-hover: ${CONFIG.colors.darkHover};
+                --acc-transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+              }
+
+              /* Botón flotante mejorado */
+              .acc-float-btn {
+                position: fixed !important;
+                bottom: 20px !important;
+                right: 20px !important;
+                width: ${CONFIG.buttonSize}px;
+                height: ${CONFIG.buttonSize}px;
+                border-radius: 50%;
+                background: var(--acc-primary);
+                color: white;
+                border: none;
+                cursor: pointer;
+                font-size: 28px;
+                box-shadow: 0 4px 20px rgba(37, 99, 235, 0.4);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                z-index: 99999;
+                transition: var(--acc-transition);
+                outline: none;
+                user-select: none;
+                transform: none !important;
+              }
+              
+              .acc-float-btn:hover {
+                transform: scale(1.1) !important;
+              }
+              
+              .acc-float-btn:active {
+                transform: scale(0.95) !important;
+              }
+              
+              .acc-float-btn:hover {
+                transform: scale(1.1);
+                background: var(--acc-primary-hover);
+                box-shadow: 0 6px 25px rgba(37, 99, 235, 0.5);
+              }
+              
+              .acc-float-btn:focus-visible {
+                outline: 3px solid #93c5fd;
+                outline-offset: 2px;
+              }
+              
+              .acc-float-btn:active {
+                transform: scale(0.95);
+              }
+
+              /* Panel mejorado con mejor diseño */
+              .acc-panel {
+                position: fixed;
+                bottom: 90px;
+                right: 20px;
+                width: ${CONFIG.panelWidth}px;
+                max-height: 80vh;
+                background: white;
+                border-radius: 16px;
+                padding: 20px;
+                box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+                z-index: 99998;
+                display: none;
+                animation: fadeInUp ${CONFIG.animationDuration}ms cubic-bezier(0.4, 0, 0.2, 1);
+                font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+                overflow-y: auto;
+              }
+              
+              .acc-panel.active {
+                display: block;
+              }
+              
+              @keyframes fadeInUp {
+                from {
+                  opacity: 0;
+                  transform: translateY(15px);
+                }
+                to {
+                  opacity: 1;
+                  transform: translateY(0);
+                }
+              }
+
+              /* Header del panel */
+              .acc-panel-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 15px;
+                padding-bottom: 12px;
+                border-bottom: 2px solid #e2e8f0;
+              }
+              
+              .acc-panel h3 {
+                font-size: 19px;
+                margin: 0;
+                color: #1e3a8a;
+                font-weight: 600;
+              }
+              
+              .acc-close-btn {
+                background: none;
+                border: none;
+                font-size: 24px;
+                cursor: pointer;
+                color: #64748b;
+                padding: 0;
+                width: 28px;
+                height: 28px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                border-radius: 6px;
+                transition: var(--acc-transition);
+              }
+              
+              .acc-close-btn:hover {
+                background: #f1f5f9;
+                color: #334155;
+              }
+
+              /* Botones mejorados con estados visuales */
+              .acc-btn {
+                width: 100%;
+                background: #f8fafc;
+                border: 2px solid transparent;
+                padding: 12px 16px;
+                border-radius: 10px;
+                margin: 8px 0;
+                cursor: pointer;
+                font-size: 14px;
+                font-weight: 500;
+                transition: var(--acc-transition);
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                color: #334155;
+                position: relative;
+                overflow: hidden;
+              }
+              
+              .acc-btn::before {
+                content: '';
+                position: absolute;
+                left: 0;
+                top: 0;
+                height: 100%;
+                width: 0;
+                background: linear-gradient(90deg, rgba(37, 99, 235, 0.1), transparent);
+                transition: width 0.3s ease;
+              }
+              
+              .acc-btn:hover {
+                background: #f1f5f9;
+                transform: translateX(2px);
+                border-color: #cbd5e1;
+              }
+              
+              .acc-btn:hover::before {
+                width: 100%;
+              }
+              
+              .acc-btn:focus-visible {
+                outline: 2px solid var(--acc-primary);
+                outline-offset: 2px;
+              }
+              
+              .acc-btn:active {
+                transform: scale(0.98);
+              }
+              
+              .acc-btn.active {
+                background: #dbeafe;
+                border-color: var(--acc-primary);
+                color: var(--acc-primary);
+              }
+              
+              .acc-btn-icon {
+                font-size: 18px;
+                margin-right: 10px;
+              }
+              
+              .acc-btn-check {
+                opacity: 0;
+                transition: opacity 0.2s ease;
+                color: #22c55e;
+                font-size: 18px;
+              }
+              
+              .acc-btn.active .acc-btn-check {
+                opacity: 1;
+              }
+
+              /* Botón de reset especial */
+              .acc-btn-reset {
+                margin-top: 12px;
+                background: #fee2e2;
+                color: #dc2626;
+                border-color: transparent;
+              }
+              
+              .acc-btn-reset:hover {
+                background: #fecaca;
+                border-color: #fca5a5;
+              }
+
+              /* ====== CLASES DE ACCESIBILIDAD MEJORADAS ====== */
+              
+              /* Modo oscuro - Invierte colores para mejor contraste */
+              .acc-dark {
+                filter: invert(1) hue-rotate(180deg);
+                background-color: #0f172a !important;
+              }
+              
+              .acc-dark img,
+              .acc-dark video,
+              .acc-dark iframe {
+                filter: invert(1) hue-rotate(180deg);
+              }
+              
+              /* Alto contraste - Aumenta la diferencia entre colores */
+              .acc-contrast {
+                filter: contrast(150%) !important;
+              }
+              
+              /* ====== TEXTO AGRANDADO MEJORADO ====== */
+              /*
+              COMENTARIOS SOBRE EL AUMENTO DE TEXTO:
+              - Se usa una escala progresiva (110%, 125%, 150%) para mejor control
+              - Se preserva el line-height para mantener legibilidad
+              - Se excluyen elementos que no deben escalarse (iconos, imágenes)
+              - Se usa !important para sobreescribir estilos existentes
+              */
+              .acc-bigger {
+                /* Primera etapa: aumento moderado */
+                font-size: 110% !important;
+                line-height: 1.5 !important;
+              }
+              
+              .acc-bigger.acc-bigger-level-2 {
+                /* Segunda etapa: aumento significativo */
+                font-size: 125% !important;
+                line-height: 1.6 !important;
+              }
+              
+              .acc-bigger.acc-bigger-level-3 {
+                /* Tercera etapa: aumento máximo para baja visión */
+                font-size: 150% !important;
+                line-height: 1.7 !important;
+              }
+              
+              /* Excepciones para elementos que no deben escalarse */
+              .acc-bigger img,
+              .acc-bigger svg,
+              .acc-bigger canvas,
+              .acc-bigger iframe,
+              .acc-bigger video {
+                font-size: 100% !important; /* Mantiene tamaño original */
+              }
+              
+              /* Ajusta contenedores para evitar desbordamientos */
+              .acc-bigger .container,
+              .acc-bigger .wrapper,
+              .acc-bigger [class*="container"] {
+                max-width: 100% !important;
+                overflow-x: hidden !important;
+              }
+              
+              /* ====== RESALTADO DE ENLACES MEJORADO ====== */
+              /*
+              COMENTARIOS SOBRE EL RESALTADO DE ENLACES:
+              - Se usa múltiples indicadores visuales (fondo, borde, sombra)
+              - Se mantiene la jerarquía visual del sitio original
+              - Se mejora el contraste para enlaces con colores poco accesibles
+              - Se añaden estados hover y focus mejorados
+              */
+              .acc-highlight-links a {
+                /* Fondo semitransparente para no ocultar contenido */
+                background-color: rgba(254, 249, 195, 0.8) !important;
+                
+                /* Padding aumentado para mejor área de click */
+                padding: 4px 8px !important;
+                margin: 2px 0 !important;
+                
+                /* Borde visible y contorneado */
+                border: 2px solid #f59e0b !important;
+                border-radius: 6px !important;
+                
+                /* Sombra exterior para mejor separación visual */
+                box-shadow: 0 2px 4px rgba(245, 158, 11, 0.3) !important;
+                
+                /* Texto siempre subrayado y con buen contraste */
+                text-decoration: underline !important;
+                text-decoration-thickness: 2px !important;
+                text-underline-offset: 3px !important;
+                color: #1e40af !important;
+                font-weight: 600 !important;
+                
+                /* Transición suave para interacciones */
+                transition: all 0.2s ease-in-out !important;
+                
+                /* Mejor contraste para lectores de pantalla */
+                outline: none !important;
+              }
+              
+              /* Estados de interacción mejorados */
+              .acc-highlight-links a:hover {
+                background-color: rgba(253, 230, 138, 0.9) !important;
+                border-color: #d97706 !important;
+                box-shadow: 0 4px 8px rgba(245, 158, 11, 0.4) !important;
+                transform: translateY(-1px) !important;
+              }
+              
+              .acc-highlight-links a:focus {
+                background-color: rgba(254, 243, 199, 0.95) !important;
+                border-color: #ea580c !important;
+                box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.5) !important;
+              }
+              
+              .acc-highlight-links a:active {
+                transform: translateY(0) !important;
+                box-shadow: 0 1px 2px rgba(245, 158, 11, 0.4) !important;
+              }
+              
+              /* Manejo especial para enlaces que ya tienen estilos específicos */
+              .acc-highlight-links a.button,
+              .acc-highlight-links a.btn,
+              .acc-highlight-links [role="button"] {
+                /* Preserva los estilos de botones pero añade el resaltado */
+                border-width: 3px !important;
+                box-shadow: 0 2px 6px rgba(245, 158, 11, 0.4) !important;
+              }
+              
+              /* Cursor grande para mejor targeting */
+              .acc-cursor,
+              .acc-cursor * {
+                cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><path d="M8 2 L8 24 L14 18 L18 28 L22 26 L18 16 L26 16 Z" fill="black" stroke="white" stroke-width="1.5"/></svg>') 8 4, auto !important;
+              }
+              
+              /* Espaciado mejorado entre texto */
+              .acc-spacing * {
+                letter-spacing: 0.05em !important;
+                word-spacing: 0.1em !important;
+              }
+
+              /* Modo oscuro para el panel */
+              body.acc-dark .acc-panel {
+                filter: invert(1) hue-rotate(180deg);
+              }
+              
+              body.acc-dark .acc-float-btn {
+                background: var(--acc-dark);
+              }
+              
+              body.acc-dark .acc-float-btn:hover {
+                background: var(--acc-dark-hover);
+              }
+
+              /* Responsive */
+              @media (max-width: 640px) {
+                .acc-panel {
+                  right: 10px;
+                  bottom: 80px;
+                  width: calc(100vw - 20px);
+                  max-width: 320px;
+                }
+                
+                .acc-float-btn {
+                  right: 10px;
+                  bottom: 10px;
+                }
+                
+                /* Ajustes responsive para texto agrandado */
+                .acc-bigger {
+                  font-size: 115% !important;
+                }
+              }
+
+              /* Animación de pulso para el botón cuando hay cambios */
+              @keyframes pulse {
+                0%, 100% {
+                  box-shadow: 0 4px 20px rgba(37, 99, 235, 0.4);
+                }
+                50% {
+                  box-shadow: 0 4px 30px rgba(37, 99, 235, 0.6);
+                }
+              }
+              
+              .acc-float-btn.pulse {
+                animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+              }
+            `;
+            document.head.appendChild(style);
+
+            // ====== Estado de la aplicación ======
+            const state = {
+              bigger: 0, // 0 = desactivado, 1-3 = niveles de aumento
+              contrast: false,
+              dark: false,
+              cursor: false,
+              spacing: false,
+              highlightLinks: false,
+              panelOpen: false
+            };
+
+            // ====== Funciones de utilidad ======
+            const utils = {
+              // Guardar preferencias en localStorage
+              savePreferences() {
+                try {
+                  localStorage.setItem(CONFIG.storageKey, JSON.stringify(state));
+                } catch (e) {
+                  console.warn('No se pudieron guardar las preferencias:', e);
+                }
+              },
+
+              // Cargar preferencias desde localStorage
+              loadPreferences() {
+                try {
+                  const saved = localStorage.getItem(CONFIG.storageKey);
+                  if (saved) {
+                    const parsed = JSON.parse(saved);
+                    Object.assign(state, parsed);
+                    this.applyAllStates();
+                  }
+                } catch (e) {
+                  console.warn('No se pudieron cargar las preferencias:', e);
+                }
+              },
+
+              // Aplicar todos los estados guardados
+              applyAllStates() {
+                Object.keys(state).forEach(key => {
+                  if (key !== 'panelOpen' && state[key]) {
+                    this.toggleClass(key, true, state[key]);
+                    this.updateButtonState(key, state[key]);
+                  }
+                });
+              },
+
+              // Toggle de clases con mejor manejo
+              toggleClass(className, force, level = 1) {
+                const classMap = {
+                  bigger: 'acc-bigger',
+                  contrast: 'acc-contrast',
+                  dark: 'acc-dark',
+                  cursor: 'acc-cursor',
+                  spacing: 'acc-spacing',
+                  highlightLinks: 'acc-highlight-links'
+                };
+                
+                if (className === 'bigger') {
+                  // Manejo especial para texto agrandado con niveles
+                  document.body.classList.remove('acc-bigger', 'acc-bigger-level-2', 'acc-bigger-level-3');
+                  if (force && level > 0) {
+                    document.body.classList.add('acc-bigger');
+                    if (level >= 2) document.body.classList.add(`acc-bigger-level-${level}`);
+                  }
+                } else {
+                  document.body.classList.toggle(classMap[className], force);
+                }
+              },
+
+              // Actualizar estado visual del botón
+              updateButtonState(option, isActive) {
+                const btn = panel.querySelector(`[data-opt="${option}"]`);
+                if (btn) {
+                  if (option === 'bigger') {
+                    // Texto especial para niveles de aumento
+                    const levelText = isActive > 0 ? ` (Nivel ${isActive})` : '';
+                    btn.querySelector('span:first-child span:last-child').textContent = 
+                      `Aumentar texto${levelText}`;
+                    btn.classList.toggle('active', isActive > 0);
+                    btn.setAttribute('aria-pressed', isActive > 0);
+                  } else {
+                    btn.classList.toggle('active', isActive);
+                    btn.setAttribute('aria-pressed', isActive);
+                  }
+                }
+              },
+
+              // Anunciar cambio para lectores de pantalla
+              announceChange(message) {
+                const announcement = document.createElement('div');
+                announcement.setAttribute('role', 'status');
+                announcement.setAttribute('aria-live', 'polite');
+                announcement.style.position = 'absolute';
+                announcement.style.left = '-10000px';
+                announcement.textContent = message;
+                document.body.appendChild(announcement);
+                
+                setTimeout(() => document.body.removeChild(announcement), 1000);
+              },
+
+              // Ciclar entre niveles de aumento de texto
+              cycleTextSize() {
+                /*
+                COMENTARIOS SOBRE EL CICLO DE TAMAÑOS:
+                - 0: Tamaño normal (desactivado)
+                - 1: Aumento moderado (110%) - para usuarios con visión ligeramente reducida
+                - 2: Aumento significativo (125%) - para visión moderadamente reducida
+                - 3: Aumento máximo (150%) - para baja visión severa
+                - Vuelve a 0 después del nivel 3
+                */
+                state.bigger = (state.bigger + 1) % 4;
+                this.toggleClass('bigger', state.bigger > 0, state.bigger);
+                this.updateButtonState('bigger', state.bigger);
+                this.savePreferences();
+                
+                const messages = [
+                  'Tamaño de texto normal',
+                  'Tamaño de texto aumentado nivel 1',
+                  'Tamaño de texto aumentado nivel 2', 
+                  'Tamaño de texto aumentado nivel 3'
+                ];
+                this.announceChange(messages[state.bigger]);
+              }
+            };
+
+            // ====== Crear elementos del DOM ======
+            const btn = document.createElement("button");
+            btn.className = "acc-float-btn";
+            btn.innerHTML = "Acc";
+            btn.setAttribute('aria-label', 'Abrir panel de accesibilidad');
+            btn.setAttribute('aria-expanded', 'false');
+            btn.setAttribute('aria-haspopup', 'true');
+
+            const panel = document.createElement("div");
+            panel.className = "acc-panel";
+            panel.setAttribute('role', 'dialog');
+            panel.setAttribute('aria-label', 'Panel de opciones de accesibilidad');
+            panel.innerHTML = `
+              <div class="acc-panel-header">
+                <h3>Accesibilidad</h3>
+                <button class="acc-close-btn" aria-label="Cerrar panel">×</button>
+              </div>
+              <button class="acc-btn" data-opt="bigger" aria-pressed="false">
+                <span><span class="acc-btn-icon">🔍</span>Aumentar texto</span>
+                <span class="acc-btn-check">✓</span>
+              </button>
+              <button class="acc-btn" data-opt="contrast" aria-pressed="false">
+                <span><span class="acc-btn-icon">◐</span>Contraste alto</span>
+                <span class="acc-btn-check">✓</span>
+              </button>
+              <button class="acc-btn" data-opt="dark" aria-pressed="false">
+                <span><span class="acc-btn-icon">🌙</span>Modo oscuro</span>
+                <span class="acc-btn-check">✓</span>
+              </button>
+              <button class="acc-btn" data-opt="cursor" aria-pressed="false">
+                <span><span class="acc-btn-icon">👆</span>Cursor grande</span>
+                <span class="acc-btn-check">✓</span>
+              </button>
+              <button class="acc-btn" data-opt="spacing" aria-pressed="false">
+                <span><span class="acc-btn-icon">↔️</span>Espaciado</span>
+                <span class="acc-btn-check">✓</span>
+              </button>
+              <button class="acc-btn" data-opt="highlightLinks" aria-pressed="false">
+                <span><span class="acc-btn-icon">🔗</span>Resaltar enlaces</span>
+                <span class="acc-btn-check">✓</span>
+              </button>
+              <button class="acc-btn acc-btn-reset" data-opt="reset">
+                <span><span class="acc-btn-icon">↺</span>Restablecer todo</span>
+              </button>
+            `;
+
+            document.body.appendChild(btn);
+            document.body.appendChild(panel);
+
+            // ====== Event Listeners ======
+            
+            // Toggle del panel
+            btn.addEventListener('click', () => {
+              state.panelOpen = !state.panelOpen;
+              panel.classList.toggle('active', state.panelOpen);
+              btn.setAttribute('aria-expanded', state.panelOpen);
+              
+              if (state.panelOpen) {
+                panel.querySelector('.acc-close-btn').focus();
+              }
+            });
+
+            // Botón de cerrar
+            panel.querySelector('.acc-close-btn').addEventListener('click', () => {
+              state.panelOpen = false;
+              panel.classList.remove('active');
+              btn.setAttribute('aria-expanded', 'false');
+              btn.focus();
+            });
+
+            // Manejar clics en opciones
+            panel.addEventListener('click', (e) => {
+              const button = e.target.closest('.acc-btn');
+              if (!button) return;
+
+              const opt = button.getAttribute('data-opt');
+              if (!opt) return;
+
+              if (opt === 'reset') {
+                // Restablecer todas las opciones
+                Object.keys(state).forEach(key => {
+                  if (key !== 'panelOpen') {
+                    state[key] = key === 'bigger' ? 0 : false;
+                    utils.toggleClass(key, false);
+                    utils.updateButtonState(key, false);
+                  }
+                });
+                utils.savePreferences();
+                utils.announceChange('Todas las opciones han sido restablecidas');
+                btn.classList.remove('pulse');
+              } else if (opt === 'bigger') {
+                // Manejo especial para texto agrandado (ciclado de niveles)
+                utils.cycleTextSize();
+              } else {
+                // Toggle de opción individual
+                state[opt] = !state[opt];
+                utils.toggleClass(opt, state[opt]);
+                utils.updateButtonState(opt, state[opt]);
+                utils.savePreferences();
+                
+                const statusText = state[opt] ? 'activado' : 'desactivado';
+                utils.announceChange(`${button.textContent.trim()} ${statusText}`);
+              }
+              
+              // Efecto de pulso si hay opciones activas
+              const hasActiveOptions = Object.entries(state).some(([key, value]) => 
+                key !== 'panelOpen' && (key === 'bigger' ? value > 0 : value === true)
+              );
+              
+              if (hasActiveOptions) {
+                btn.classList.add('pulse');
+              } else {
+                btn.classList.remove('pulse');
+              }
+            });
+
+            // Cerrar panel al hacer clic fuera
+            document.addEventListener('click', (e) => {
+              if (!panel.contains(e.target) && !btn.contains(e.target) && state.panelOpen) {
+                state.panelOpen = false;
+                panel.classList.remove('active');
+                btn.setAttribute('aria-expanded', 'false');
+              }
+            });
+
+            // Cerrar con tecla Escape
+            document.addEventListener('keydown', (e) => {
+              if (e.key === 'Escape' && state.panelOpen) {
+                state.panelOpen = false;
+                panel.classList.remove('active');
+                btn.setAttribute('aria-expanded', 'false');
+                btn.focus();
+              }
+            });
+
+            // Navegación con teclado dentro del panel
+            panel.addEventListener('keydown', (e) => {
+              if (e.key === 'Tab') {
+                const focusableElements = panel.querySelectorAll('button:not([disabled])');
+                const firstElement = focusableElements[0];
+                const lastElement = focusableElements[focusableElements.length - 1];
+
+                if (e.shiftKey && document.activeElement === firstElement) {
+                  lastElement.focus();
+                  e.preventDefault();
+                } else if (!e.shiftKey && document.activeElement === lastElement) {
+                  firstElement.focus();
+                  e.preventDefault();
+                }
+              }
+            });
+
+            // ====== Inicialización ======
+            utils.loadPreferences();
+            
+            // Añadir pulso si hay opciones activas
+            const hasActiveOptions = Object.entries(state).some(([key, value]) => 
+              key !== 'panelOpen' && (key === 'bigger' ? value > 0 : value === true)
+            );
+            
+            if (hasActiveOptions) {
+              btn.classList.add('pulse');
+            }
+
+            // Exponer API pública (opcional)
+            window.AccessibilityWidget = {
+              toggle(option) {
+                if (state.hasOwnProperty(option)) {
+                  if (option === 'bigger') {
+                    utils.cycleTextSize();
+                  } else {
+                    state[option] = !state[option];
+                    utils.toggleClass(option, state[option]);
+                    utils.updateButtonState(option, state[option]);
+                    utils.savePreferences();
+                  }
+                }
+              },
+              reset() {
+                Object.keys(state).forEach(key => {
+                  if (key !== 'panelOpen') {
+                    state[key] = key === 'bigger' ? 0 : false;
+                    utils.toggleClass(key, false);
+                    utils.updateButtonState(key, false);
+                  }
+                });
+                utils.savePreferences();
+              },
+              getState() {
+                return { ...state };
+              }
+            };
+
+          })();
     </script>
 </body>
 </html>

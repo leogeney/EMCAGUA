@@ -1,0 +1,1746 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Noticias EMCAGUA</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" integrity="sha512-..." crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
+        * { font-family: 'Poppins', sans-serif; }
+        .bg-primary { background-color: #479d22; }
+        .text-primary { color: #479d22; }
+        .bg-urgent { background: linear-gradient(135deg, #dc2626, #b91c1c); }
+        .bg-high { background: linear-gradient(135deg, #f59e0b, #d97706); }
+        .bg-normal { background: linear-gradient(135deg, #10b981, #047857); }
+        .bg-low { background: linear-gradient(135deg, #479d22, #479d22); }
+        .card-hover { transition: all 0.3s ease; }
+        .card-hover:hover { transform: translateY(-5px); box-shadow: 0 10px 25px rgba(0,0,0,0.15); }
+        .sidebar { transition: transform 0.3s ease; }
+        @media (max-width: 768px) {
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.open { transform: translateX(0); }
+            .main-content { margin-left: 0 !important; }
+        }
+        .news-image {
+            height: 200px;
+            object-fit: cover;
+            width: 100%;
+        }
+        .content-preview {
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    
+    <!-- Mobile Menu Button -->
+    <button onclick="toggleSidebar()" class="md:hidden fixed top-4 left-4 z-50 bg-primary text-white p-3 rounded-lg shadow-lg">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+        </svg>
+    </button>
+
+    <!-- Sidebar -->
+   <div id="sidebar" class="sidebar fixed top-0 left-0 h-full w-80 bg-[#479d22] text-white shadow-2xl z-40 overflow-y-auto">
+        <div class="p-6">
+            <div class="flex items-center justify-between mb-8">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-white/20 rounded-lg flex items-center justify-center">
+                        <img src="logo.png" alt="">
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold">EMCAGUA APC</h1>
+                        <p class="text-green-100 text-xs">Panel de Noticias</p>
+                    </div>
+                </div>
+            </div>
+
+            <nav class="space-y-4">
+                <!-- Grupo Principal -->
+                <div class="sidebar-group">
+                    <div class="sidebar-title">Principal</div>
+                    <div class="space-y-1">
+                        <a href="dashboard-empleado.html" class=" flex items-center space-x-3 p-3 rounded-lg hover:bg-white/10 transition">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
+                            </svg>
+                            <span>Dashboard Principal</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Grupo Gestión -->
+                <div class="sidebar-group">
+                    <div class="sidebar-title">Gestión</div>
+                    <div class="space-y-1">
+                        <a href="empleado-documentos.html" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-white/10 transition">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                            </svg>
+                            <span>Documentos</span>
+                        </a>
+                        <a href="empleado-facturas.html" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-white/10 transition relative">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 14l6-6m-5.5 5.5h.01m4.99 5h.01M2 12a10 10 0 1110 10M12 8v4l3 3"></path>
+                            </svg>
+                            <span>Revisar Facturas</span>
+                            
+                        </a>
+                        <a href="empleado-mensajes.html" class="active-menu flex items-center space-x-3 p-3 rounded-lg hover:bg-white/10 transition relative">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path>
+                            </svg>
+                            <span>Mensajes</span>
+                             
+                        </a>
+
+                        
+                    </div>
+                </div>
+
+
+                <!-- Grupo Filtros -->
+                <div class="sidebar-group">
+                    <div class="sidebar-title">Comunicación</div>
+                    <div class="space-y-1">
+                        <a href="empleado-noticias.html" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-white/10 transition">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9m0 0v12m0 0h2m-2 0h4"></path>
+                            </svg>
+                            <span>Publicar Noticias</span>
+                        </a>
+                    </div>
+                </div>
+
+                <hr class="my-4 border-white/20">
+                
+                <a href="login.html" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-red-500/20 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+                    </svg>
+                    <span>Cerrar Sesión</span>
+                </a>
+
+                
+                
+                
+            </nav>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content md:ml-80 p-4 md:p-8">
+        
+        <!-- Top Bar -->
+        <div class="bg-white rounded-xl shadow-lg p-4 mb-6 flex flex-wrap items-center justify-between">
+            <div>
+                <h2 class="text-2xl font-bold text-gray-800">Gestión de Noticias</h2>
+                <p class="text-gray-600 text-sm">Publica y gestiona noticias de la empresa</p>
+            </div>
+            <div class="flex items-center space-x-4 mt-4 md:mt-0">
+                <button onclick="showNewNewsForm()" class="bg-primary hover:bg-green-00 text-white px-4 py-2 rounded-lg font-semibold transition flex items-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                    </svg>
+                    Nueva Noticia
+                </button>
+                
+            </div>
+        </div>
+
+        <!-- Estadísticas -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+            <div class="bg-purple-100 rounded-xl shadow p-6">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-purple-600 text-sm mb-2">Total</p>
+                        <p class="text-3xl font-bold text-gray-800" id="stat-total">0</p>
+                        <p class="text-purple-500 text-xs mt-2">Noticias publicadas</p>
+                    </div>
+                    <div class="text-2xl">
+                        <i class="fa-solid fa-newspaper text-purple-500"></i>
+
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-blue-100 rounded-xl shadow p-6">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-blue-600 text-sm mb-2">Este Mes</p>
+                        <p class="text-3xl font-bold text-gray-800" id="stat-month">0</p>
+                        <p class="text-blue-500 text-xs mt-2">Nuevas publicaciones</p>
+                    </div>
+                    <div class="text-2xl"><i class="fa-solid fa-calendar text-blue-500"></i></div>
+                </div>
+            </div>
+            
+            <div class="bg-green-100 rounded-xl shadow p-6">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-green-600 text-sm mb-2">Mis Public.</p>
+                        <p class="text-3xl font-bold text-gray-800" id="stat-mine">0</p>
+                        <p class="text-green-500 text-xs mt-2">Publicadas por mí</p>
+                    </div>
+                    <div class="text-2xl "><i class="fa-solid fa-user  text-green-600"></i></div>
+                </div>
+            </div>
+            
+            <div class="bg-yellow-100 rounded-xl shadow p-6">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-yellow-600 text-sm mb-2">Borradores</p>
+                        <p class="text-3xl font-bold text-gray-800" id="stat-drafts">0</p>
+                        <p class="text-yellow-500 text-xs mt-2">Por publicar</p>
+                    </div>
+                    <div class="text-2xl"><i class="fa-solid fa-eraser text-yellow-300"></i></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filtros -->
+        <div class="bg-white rounded-xl shadow-lg p-4 mb-6">
+            <div class="flex flex-wrap gap-3">
+                <select id="filter-category" onchange="applyFilters()" class="border rounded-lg px-3 py-2 text-sm">
+                    <option value="">Todas las categorías</option>
+                    <option value="general">General</option>
+                    <option value="sistemas">Sistemas</option>
+                    <option value="mantenimiento">Mantenimiento</option>
+                    <option value="reconocimientos">Reconocimientos</option>
+                    <option value="social">Social</option>
+                </select>
+                <select id="filter-priority" onchange="applyFilters()" class="border rounded-lg px-3 py-2 text-sm">
+                    <option value="">Todas las prioridades</option>
+                    <option value="urgente">Urgente</option>
+                    <option value="alta">Alta</option>
+                    <option value="normal">Normal</option>
+                    <option value="baja">Baja</option>
+                </select>
+                <select id="filter-status" onchange="applyFilters()" class="border rounded-lg px-3 py-2 text-sm">
+                    <option value="publicado">Publicadas</option>
+                    <option value="borrador">Borradores</option>
+                    <option value="archivado">Archivadas</option>
+                    <option value="">Todos los estados</option>
+                </select>
+                <button onclick="clearFilters()" class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200">
+                    Limpiar Filtros
+                </button>
+            </div>
+        </div>
+
+        <!-- Lista de Noticias -->
+        <div class="bg-white rounded-xl shadow-lg p-6">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold text-gray-800">Noticias Recientes</h3>
+                <div class="text-sm text-gray-600" id="news-count">Cargando...</div>
+            </div>
+            
+            <div id="news-list" class="space-y-6">
+                <div class="text-center py-12">
+                    <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
+                    <p class="text-gray-500 mt-4">Cargando noticias...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para nueva/editar noticia -->
+    <div id="news-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+            <!-- El contenido se llenará con JavaScript -->
+        </div>
+    </div>
+
+    <script>
+        // Configuración de Supabase
+        const SUPABASE_URL = "https://jgrjgrpywtaeotuzqbsa.supabase.co";
+        const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpncmpncnB5d3RhZW90dXpxYnNhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQzMTg4ODIsImV4cCI6MjA3OTg5NDg4Mn0.VN0U5ul6_LgyjS_oKzuMHrHfGF_i82NDXcM3y_gzX-g";
+
+        // Inicializar Supabase
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        // Variables
+        const currentUser = 'Empleado Demo';
+        let currentFilters = {};
+        let editingNewsId = null;
+
+        // Inicializar
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('📰 Inicializando sistema de noticias...');
+            
+            // Verificar si hay parámetro de nueva noticia
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('nuevo') === 'true') {
+                showNewNewsForm();
+            }
+            
+            refreshData();
+        });
+
+        // Toggle sidebar
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+        }
+
+        // Refrescar datos
+        async function refreshData() {
+            try {
+                await Promise.all([
+                    loadStatistics(),
+                    loadNews()
+                ]);
+            } catch (error) {
+                console.error('❌ Error refrescando datos:', error);
+            }
+        }
+
+        // Cargar estadísticas
+        async function loadStatistics() {
+            try {
+                const today = new Date();
+                const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+                
+                const [totalCount, monthCount, myCount, draftCount] = await Promise.all([
+                    getNewsCount(),
+                    getNewsCount({ startDate: startOfMonth }),
+                    getNewsCount({ author: currentUser }),
+                    getNewsCount({ status: 'borrador' })
+                ]);
+
+                document.getElementById('stat-total').textContent = totalCount;
+                document.getElementById('stat-month').textContent = monthCount;
+                document.getElementById('stat-mine').textContent = myCount;
+                document.getElementById('stat-drafts').textContent = draftCount;
+
+            } catch (error) {
+                console.error('❌ Error cargando estadísticas:', error);
+            }
+        }
+
+        // Función auxiliar para contar noticias
+        async function getNewsCount(filters = {}) {
+            try {
+                let query = supabase
+                    .from('caracol')
+                    .select('*', { count: 'exact', head: true });
+
+                if (filters.startDate) {
+                    query = query.gte('fecha_publicacion', filters.startDate.toISOString());
+                }
+                if (filters.author) {
+                    query = query.eq('autor', filters.author);
+                }
+                if (filters.status) {
+                    query = query.eq('estado', filters.status);
+                }
+
+                const { count, error } = await query;
+                return error ? 0 : count || 0;
+            } catch (error) {
+                console.error('❌ Error contando noticias:', error);
+                return 0;
+            }
+        }
+
+        // Cargar noticias
+        async function loadNews() {
+            try {
+                let query = supabase
+                    .from('caracol')
+                    .select('*')
+                    .order('fecha_publicacion', { ascending: false });
+
+                // Aplicar filtros
+                if (currentFilters.category) {
+                    query = query.eq('categoria', currentFilters.category);
+                }
+                if (currentFilters.priority) {
+                    query = query.eq('prioridad', currentFilters.priority);
+                }
+                if (currentFilters.status) {
+                    query = query.eq('estado', currentFilters.status);
+                } else {
+                    query = query.eq('estado', 'publicado');
+                }
+                if (currentFilters.author) {
+                    query = query.eq('autor', currentUser);
+                }
+
+                const { data: news, error } = await query;
+                if (error) throw error;
+
+                displayNews(news || []);
+
+            } catch (error) {
+                console.error('❌ Error cargando noticias:', error);
+                document.getElementById('news-list').innerHTML = `
+                    <div class="text-center py-12 text-red-600">
+                        ❌ Error cargando noticias
+                    </div>
+                `;
+            }
+        }
+
+        // Mostrar noticias
+        function displayNews(newsList) {
+            const container = document.getElementById('news-list');
+            const countElement = document.getElementById('news-count');
+            
+            countElement.textContent = `${newsList.length} noticias encontradas`;
+            
+            if (newsList.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-12">
+                        <div class="text-4xl mb-4">📭</div>
+                        <p class="text-gray-600">No hay noticias con los filtros seleccionados</p>
+                        <button onclick="showNewNewsForm()" class="mt-4 px-4 py-2 bg-primary text-white rounded-lg hover:bg-purple-600">
+                            Crear primera noticia
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = '';
+            newsList.forEach(news => {
+                const priorityClass = getPriorityClass(news.prioridad);
+                const date = new Date(news.fecha_publicacion).toLocaleDateString('es-ES', {
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric'
+                });
+                
+                html += `
+                    <div class="bg-white border border-gray-200 rounded-xl overflow-hidden hover:shadow-lg transition">
+                        <div class="p-6">
+                            <div class="flex justify-between items-start mb-4">
+                                <div>
+                                    <div class="flex items-center gap-2 mb-2">
+                                        <span class="${priorityClass} px-3 py-1 rounded-full text-xs font-medium">
+                                            ${news.prioridad}
+                                        </span>
+                                        <span class="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded">
+                                            ${news.categoria}
+                                        </span>
+                                        ${news.estado === 'borrador' ? 
+                                            '<span class="text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded">Borrador</span>' : ''}
+                                    </div>
+                                    <h4 class="text-xl font-bold text-gray-800 mb-2">${news.titulo}</h4>
+                                </div>
+                                <button onclick="toggleNewsActions('${news.id}')" class="text-gray-400 hover:text-gray-600">
+                                    ⋮
+                                </button>
+                                <div id="actions-${news.id}" class="hidden absolute right-8 mt-8 bg-white border rounded-lg shadow-lg z-10">
+                                    <button onclick="editNews('${news.id}')" class="block w-full text-left px-4 py-2 hover:bg-gray-100">
+                                        ✏️ Editar
+                                    </button>
+                                    <button onclick="toggleNewsStatus('${news.id}', '${news.estado}')" class="block w-full text-left px-4 py-2 hover:bg-gray-100">
+                                        ${news.estado === 'publicado' ? '📁 Archivar' : '📤 Publicar'}
+                                    </button>
+                                    <button onclick="deleteNews('${news.id}')" class="block w-full text-left px-4 py-2 text-red-600 hover:bg-red-50">
+                                        🗑️ Eliminar
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <p class="text-gray-600 mb-4 content-preview">${news.contenido}</p>
+                            
+                            <div class="flex justify-between items-center pt-4 border-t">
+                                <div class="flex items-center gap-4">
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-gray-500"><i class="fa-solid fa-user"></i></span>
+                                        <span class="text-sm text-gray-600">${news.autor}</span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-gray-500"><i class="fa-solid fa-newspaper"></i></span>
+                                        <span class="text-sm text-gray-600">${date}</span>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-4">
+                                    <button onclick="viewNews('${news.id}')" class="text-primary hover:text-purple-600 font-medium">
+                                        Leer más →
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        // Funciones de filtro
+        function applyFilters() {
+            currentFilters = {
+                category: document.getElementById('filter-category').value,
+                priority: document.getElementById('filter-priority').value,
+                status: document.getElementById('filter-status').value
+            };
+            loadNews();
+        }
+
+        function filterByCategory(category) {
+            document.getElementById('filter-category').value = category;
+            applyFilters();
+        }
+
+        function filterByStatus(status) {
+            document.getElementById('filter-status').value = status;
+            applyFilters();
+        }
+
+        function filterByAuthor() {
+            currentFilters.author = true;
+            loadNews();
+        }
+
+        function clearFilters() {
+            document.getElementById('filter-category').value = '';
+            document.getElementById('filter-priority').value = '';
+            document.getElementById('filter-status').value = 'publicado';
+            currentFilters = {};
+            loadNews();
+        }
+
+        // Mostrar formulario de nueva noticia
+        function showNewNewsForm() {
+            editingNewsId = null;
+            const modal = document.getElementById('news-modal');
+            
+            modal.innerHTML = `
+                <div class="bg-white rounded-xl shadow-2xl max-w-4xl w-full">
+                    <div class="p-6">
+                        <div class="flex justify-between items-center mb-6">
+                            <h3 class="text-2xl font-bold text-gray-800">Nueva Noticia</h3>
+                            <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
+                        </div>
+                        
+                        <form id="news-form" onsubmit="saveNews(event)" class="space-y-6">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Título</label>
+                                <input type="text" id="news-title" required 
+                                    class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                                    placeholder="Ingresa el título de la noticia">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Contenido</label>
+                                <textarea id="news-content" rows="8" required
+                                    class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                                    placeholder="Escribe el contenido de la noticia..."></textarea>
+                            </div>
+                            
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Categoría</label>
+                                    <select id="news-category" class="w-full px-4 py-2 border rounded-lg">
+                                        <option value="general">General</option>
+                                        <option value="sistemas">Sistemas</option>
+                                        <option value="mantenimiento">Mantenimiento</option>
+                                        <option value="reconocimientos">Reconocimientos</option>
+                                        <option value="social">Social</option>
+                                        <option value="horarios">Horarios</option>
+                                    </select>
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Prioridad</label>
+                                    <select id="news-priority" class="w-full px-4 py-2 border rounded-lg">
+                                        <option value="normal">Normal</option>
+                                        <option value="baja">Baja</option>
+                                        <option value="alta">Alta</option>
+                                        <option value="urgente">Urgente</option>
+                                    </select>
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Estado</label>
+                                    <select id="news-status" class="w-full px-4 py-2 border rounded-lg">
+                                        <option value="publicado">Publicar ahora</option>
+                                        <option value="borrador">Guardar como borrador</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Etiquetas (separadas por comas)</label>
+                                <input type="text" id="news-tags"
+                                    class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                                    placeholder="ejemplo: sistema, facturación, digital">
+                            </div>
+                            
+                            <div class="flex justify-end gap-3 pt-6 border-t">
+                                <button type="button" onclick="closeModal()" 
+                                    class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">
+                                    Cancelar
+                                </button>
+                                <button type="submit" 
+                                    class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-purple-600 font-medium">
+                                    Guardar Noticia
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            `;
+            
+            modal.classList.remove('hidden');
+        }
+
+        // Guardar noticia
+        async function saveNews(event) {
+            event.preventDefault();
+            
+            const newsData = {
+                titulo: document.getElementById('news-title').value,
+                contenido: document.getElementById('news-content').value,
+                categoria: document.getElementById('news-category').value,
+                prioridad: document.getElementById('news-priority').value,
+                estado: document.getElementById('news-status').value,
+                autor: currentUser,
+                etiquetas: document.getElementById('news-tags').value
+                    .split(',')
+                    .map(tag => tag.trim())
+                    .filter(tag => tag)
+            };
+            
+            try {
+                if (editingNewsId) {
+                    // Actualizar noticia existente
+                    const { error } = await supabase
+                        .from('caracol')
+                        .update(newsData)
+                        .eq('id', editingNewsId);
+                    
+                    if (error) throw error;
+                    alert('✅ Noticia actualizada correctamente');
+                } else {
+                    // Crear nueva noticia
+                    const { error } = await supabase
+                        .from('caracol')
+                        .insert([newsData]);
+                    
+                    if (error) throw error;
+                    alert('✅ Noticia creada correctamente');
+                }
+                
+                closeModal();
+                refreshData();
+                
+            } catch (error) {
+                console.error('❌ Error guardando noticia:', error);
+                alert('❌ Error al guardar la noticia');
+            }
+        }
+
+        // Editar noticia
+        async function editNews(newsId) {
+            try {
+                const { data: news, error } = await supabase
+                    .from('caracol')
+                    .select('*')
+                    .eq('id', newsId)
+                    .single();
+                
+                if (error) throw error;
+                
+                editingNewsId = newsId;
+                const modal = document.getElementById('news-modal');
+                
+                modal.innerHTML = `
+                    <div class="bg-white rounded-xl shadow-2xl max-w-4xl w-full">
+                        <div class="p-6">
+                            <div class="flex justify-between items-center mb-6">
+                                <h3 class="text-2xl font-bold text-gray-800">Editar Noticia</h3>
+                                <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
+                            </div>
+                            
+                            <form id="news-form" onsubmit="saveNews(event)" class="space-y-6">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Título</label>
+                                    <input type="text" id="news-title" required 
+                                        class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                                        value="${news.titulo}">
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Contenido</label>
+                                    <textarea id="news-content" rows="8" required
+                                        class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                                        >${news.contenido}</textarea>
+                                </div>
+                                
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-2">Categoría</label>
+                                        <select id="news-category" class="w-full px-4 py-2 border rounded-lg">
+                                            <option value="general" ${news.categoria === 'general' ? 'selected' : ''}>General</option>
+                                            <option value="sistemas" ${news.categoria === 'sistemas' ? 'selected' : ''}>Sistemas</option>
+                                            <option value="mantenimiento" ${news.categoria === 'mantenimiento' ? 'selected' : ''}>Mantenimiento</option>
+                                            <option value="reconocimientos" ${news.categoria === 'reconocimientos' ? 'selected' : ''}>Reconocimientos</option>
+                                            <option value="social" ${news.categoria === 'social' ? 'selected' : ''}>Social</option>
+                                        </select>
+                                    </div>
+                                    
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-2">Prioridad</label>
+                                        <select id="news-priority" class="w-full px-4 py-2 border rounded-lg">
+                                            <option value="normal" ${news.prioridad === 'normal' ? 'selected' : ''}>Normal</option>
+                                            <option value="baja" ${news.prioridad === 'baja' ? 'selected' : ''}>Baja</option>
+                                            <option value="alta" ${news.prioridad === 'alta' ? 'selected' : ''}>Alta</option>
+                                            <option value="urgente" ${news.prioridad === 'urgente' ? 'selected' : ''}>Urgente</option>
+                                        </select>
+                                    </div>
+                                    
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-2">Estado</label>
+                                        <select id="news-status" class="w-full px-4 py-2 border rounded-lg">
+                                            <option value="publicado" ${news.estado === 'publicado' ? 'selected' : ''}>Publicado</option>
+                                            <option value="borrador" ${news.estado === 'borrador' ? 'selected' : ''}>Borrador</option>
+                                            <option value="archivado" ${news.estado === 'archivado' ? 'selected' : ''}>Archivado</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Etiquetas</label>
+                                    <input type="text" id="news-tags"
+                                        class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                                        value="${news.etiquetas ? news.etiquetas.join(', ') : ''}">
+                                </div>
+                                
+                                <div class="flex justify-end gap-3 pt-6 border-t">
+                                    <button type="button" onclick="closeModal()" 
+                                        class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">
+                                        Cancelar
+                                    </button>
+                                    <button type="submit" 
+                                        class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-purple-600 font-medium">
+                                        Actualizar Noticia
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                `;
+                
+                modal.classList.remove('hidden');
+                
+            } catch (error) {
+                console.error('❌ Error cargando noticia para editar:', error);
+                alert('❌ Error al cargar la noticia');
+            }
+        }
+
+        // Ver noticia completa
+        async function viewNews(newsId) {
+            try {
+                const { data: news, error } = await supabase
+                    .from('caracol')
+                    .select('*')
+                    .eq('id', newsId)
+                    .single();
+                
+                if (error) throw error;
+                
+                const modal = document.getElementById('news-modal');
+                const date = new Date(news.fecha_publicacion).toLocaleDateString('es-ES', {
+                    weekday: 'long',
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+                
+                modal.innerHTML = `
+                    <div class="bg-white rounded-xl shadow-2xl max-w-4xl w-full">
+                        <div class="p-6">
+                            <div class="flex justify-between items-start mb-6">
+                                <div>
+                                    <div class="flex items-center gap-2 mb-4">
+                                        <span class="${getPriorityClass(news.prioridad)} px-3 py-1 rounded-full text-sm font-medium">
+                                            ${news.prioridad}
+                                        </span>
+                                        <span class="text-sm bg-gray-100 text-gray-600 px-3 py-1 rounded">
+                                            ${news.categoria}
+                                        </span>
+                                    </div>
+                                    <h3 class="text-2xl font-bold text-gray-800">${news.titulo}</h3>
+                                </div>
+                                <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
+                            </div>
+                            
+                            <div class="flex items-center gap-4 mb-6 text-sm text-gray-600">
+                                <div class="flex items-center gap-2">
+                                    <span><i class="fa-solid fa-user"></i></span>
+                                    <span class="font-medium">${news.autor}</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span><i class="fa-solid fa-newspaper"></i></span>
+                                    <span>${date}</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span><i class="fa-solid fa-eye"></i></span>
+                                    <span>${news.vistas || 0} vistas</span>
+                                </div>
+                            </div>
+                            
+                            <div class="prose max-w-none mb-6">
+                                <p class="text-gray-700 whitespace-pre-wrap">${news.contenido}</p>
+                            </div>
+                            
+                            ${news.etiquetas && news.etiquetas.length > 0 ? `
+                                <div class="mb-6">
+                                    <p class="text-sm text-gray-600 mb-2">Etiquetas:</p>
+                                    <div class="flex flex-wrap gap-2">
+                                        ${news.etiquetas.map(tag => 
+                                            `<span class="bg-gray-100 text-gray-700 px-3 py-1 rounded-full text-sm">#${tag}</span>`
+                                        ).join('')}
+                                    </div>
+                                </div>
+                            ` : ''}
+                            
+                            <div class="flex justify-between items-center pt-6 border-t">
+                                <div class="flex gap-3">
+                                    <button onclick="incrementLike('${news.id}')" class="flex items-center gap-2 px-4 py-2 bg-gray-100 rounded-lg hover:bg-gray-200">
+                                        <i class="fa-solid fa-thumbs-up"></i> ${news.me_gusta || 0}
+                                    </button>
+                                    <button onclick="incrementShare('${news.id}')" class="flex items-center gap-2 px-4 py-2 bg-gray-100 rounded-lg hover:bg-gray-200">
+                                        <i class="fa-solid fa-share"></i> ${news.compartidos || 0}
+                                    </button>
+                                </div>
+                                <div class="flex gap-3">
+                                    <button onclick="editNews('${news.id}')" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-purple-600">
+                                        <i class="fa-solid fa-pen-to-square"></i> Editar
+                                    </button>
+                                    <button onclick="closeModal()" class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">
+                                        Cerrar
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                modal.classList.remove('hidden');
+                
+                // Incrementar contador de vistas
+                await supabase
+                    .from('caracol')
+                    .update({ vistas: (news.vistas || 0) + 1 })
+                    .eq('id', newsId);
+                
+            } catch (error) {
+                console.error('❌ Error viendo noticia:', error);
+                alert('❌ Error al cargar la noticia');
+            }
+        }
+
+        // Funciones auxiliares
+        function getPriorityClass(priority) {
+            switch(priority) {
+                case 'urgente': return 'bg-red-100 text-red-800';
+                case 'alta': return 'bg-orange-100 text-orange-800';
+                case 'normal': return 'bg-green-100 text-green-800';
+                case 'baja': return 'bg-blue-100 text-blue-800';
+                default: return 'bg-gray-100 text-gray-800';
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('news-modal').classList.add('hidden');
+            editingNewsId = null;
+        }
+
+        function toggleNewsActions(newsId) {
+            const menu = document.getElementById(`actions-${newsId}`);
+            menu.classList.toggle('hidden');
+            
+            // Cerrar otros menús
+            document.querySelectorAll('[id^="actions-"]').forEach(otherMenu => {
+                if (otherMenu.id !== `actions-${newsId}`) {
+                    otherMenu.classList.add('hidden');
+                }
+            });
+        }
+
+        // Funciones de acción
+        async function toggleNewsStatus(newsId, currentStatus) {
+            const newStatus = currentStatus === 'publicado' ? 'archivado' : 'publicado';
+            
+            if (confirm(`¿${newStatus === 'publicado' ? 'Publicar' : 'Archivar'} esta noticia?`)) {
+                try {
+                    const { error } = await supabase
+                        .from('caracol')
+                        .update({ estado: newStatus })
+                        .eq('id', newsId);
+                    
+                    if (error) throw error;
+                    
+                    alert(`✅ Noticia ${newStatus === 'publicado' ? 'publicada' : 'archivada'} correctamente`);
+                    refreshData();
+                    
+                } catch (error) {
+                    console.error('❌ Error cambiando estado:', error);
+                    alert('❌ Error al cambiar estado');
+                }
+            }
+        }
+
+        async function deleteNews(newsId) {
+            if (confirm('¿Estás seguro de eliminar esta noticia? Esta acción no se puede deshacer.')) {
+                try {
+                    const { error } = await supabase
+                        .from('caracol')
+                        .delete()
+                        .eq('id', newsId);
+                    
+                    if (error) throw error;
+                    
+                    alert('✅ Noticia eliminada correctamente');
+                    refreshData();
+                    
+                } catch (error) {
+                    console.error('❌ Error eliminando noticia:', error);
+                    alert('❌ Error al eliminar noticia');
+                }
+            }
+        }
+
+        async function incrementLike(newsId) {
+            try {
+                const { data: news, error: fetchError } = await supabase
+                    .from('caracol')
+                    .select('me_gusta')
+                    .eq('id', newsId)
+                    .single();
+                
+                if (fetchError) throw fetchError;
+                
+                const newLikes = (news.me_gusta || 0) + 1;
+                
+                const { error: updateError } = await supabase
+                    .from('caracol')
+                    .update({ me_gusta: newLikes })
+                    .eq('id', newsId);
+                
+                if (updateError) throw updateError;
+                
+                // Actualizar el botón en el modal
+                const likeBtn = document.querySelector('[onclick="incrementLike(\'' + newsId + '\')"]');
+                if (likeBtn) {
+                    likeBtn.innerHTML = `👍 ${newLikes}`;
+                }
+                
+            } catch (error) {
+                console.error('❌ Error incrementando like:', error);
+            }
+        }
+
+        async function incrementShare(newsId) {
+            try {
+                const { data: news, error: fetchError } = await supabase
+                    .from('caracol')
+                    .select('compartidos')
+                    .eq('id', newsId)
+                    .single();
+                
+                if (fetchError) throw fetchError;
+                
+                const newShares = (news.compartidos || 0) + 1;
+                
+                const { error: updateError } = await supabase
+                    .from('caracol')
+                    .update({ compartidos: newShares })
+                    .eq('id', newsId);
+                
+                if (updateError) throw updateError;
+                
+                // Actualizar el botón en el modal
+                const shareBtn = document.querySelector('[onclick="incrementShare(\'' + newsId + '\')"]');
+                if (shareBtn) {
+                    shareBtn.innerHTML = `🔗 ${newShares}`;
+                }
+                
+                alert('✅ ¡Gracias por compartir esta noticia!');
+                
+            } catch (error) {
+                console.error('❌ Error incrementando compartidos:', error);
+            }
+        }
+
+        // Cerrar menús al hacer clic fuera
+        document.addEventListener('click', function(event) {
+            if (!event.target.closest('[id^="actions-"]') && !event.target.closest('[onclick*="toggleNewsActions"]')) {
+                document.querySelectorAll('[id^="actions-"]').forEach(menu => {
+                    menu.classList.add('hidden');
+                });
+            }
+        });
+
+        console.log('✅ Sistema de noticias listo');
+
+        (function () {
+        'use strict';
+        
+        // Configuración
+        const CONFIG = {
+            storageKey: 'emcagua_a11y_settings',
+            colors: {
+                primary: '#479d22', // Color de EMCAGUA
+                primaryHover: '#3a8019',
+                success: '#10b981',
+                danger: '#ef4444'
+            }
+        };
+
+        // Aplicar estilos
+        const styleSheet = document.createElement('style');
+        styleSheet.textContent = `
+            /* Widget principal */
+            .a11y-widget {
+                position: fixed;
+                bottom: 30px;
+                right: 30px;
+                z-index: 10000;
+                font-family: 'Poppins', sans-serif;
+            }
+
+            /* Botón principal */
+            .a11y-toggle-btn {
+                width: 60px;
+                height: 60px;
+                border-radius: 50%;
+                background: ${CONFIG.colors.primary};
+                color: white;
+                border: none;
+                cursor: pointer;
+                font-size: 24px;
+                font-weight: bold;
+                box-shadow: 0 4px 20px rgba(71, 157, 34, 0.4);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                transition: all 0.3s ease;
+                z-index: 10001;
+            }
+
+            .a11y-toggle-btn:hover {
+                transform: scale(1.1);
+                background: ${CONFIG.colors.primaryHover};
+                box-shadow: 0 6px 25px rgba(71, 157, 34, 0.5);
+            }
+
+            /* Panel de opciones */
+            .a11y-panel {
+                position: absolute;
+                bottom: 70px;
+                right: 0;
+                width: 320px;
+                background: white;
+                border-radius: 16px;
+                padding: 20px;
+                box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+                display: none;
+                animation: slideUp 0.3s ease;
+                z-index: 10000;
+            }
+
+            .a11y-panel.active {
+                display: block;
+            }
+
+            @keyframes slideUp {
+                from {
+                    opacity: 0;
+                    transform: translateY(20px);
+                }
+                to {
+                    opacity: 1;
+                    transform: translateY(0);
+                }
+            }
+
+            /* Header del panel */
+            .a11y-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 20px;
+                padding-bottom: 15px;
+                border-bottom: 2px solid #f1f5f9;
+            }
+
+            .a11y-title {
+                font-size: 18px;
+                font-weight: 600;
+                color: #1e293b;
+                margin: 0;
+            }
+
+            .a11y-close {
+                background: none;
+                border: none;
+                font-size: 24px;
+                cursor: pointer;
+                color: #64748b;
+                padding: 4px;
+                border-radius: 6px;
+                transition: background 0.2s;
+            }
+
+            .a11y-close:hover {
+                background: #f1f5f9;
+            }
+
+            /* Opciones */
+            .a11y-options {
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            /* Botones de opción */
+            .a11y-option {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                padding: 12px 16px;
+                background: #f8fafc;
+                border: 2px solid transparent;
+                border-radius: 10px;
+                cursor: pointer;
+                transition: all 0.2s ease;
+                color: #334155;
+                font-size: 14px;
+            }
+
+            .a11y-option:hover {
+                background: #f1f5f9;
+                border-color: #e2e8f0;
+            }
+
+            .a11y-option.active {
+                background: #e0e7ff;
+                border-color: ${CONFIG.colors.primary};
+                color: ${CONFIG.colors.primary};
+            }
+
+            .a11y-option-label {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                font-weight: 500;
+            }
+
+            .a11y-option-icon {
+                font-size: 18px;
+                min-width: 24px;
+                text-align: center;
+            }
+
+            .a11y-option-check {
+                color: ${CONFIG.colors.success};
+                font-size: 18px;
+                opacity: 0;
+                transition: opacity 0.2s;
+            }
+
+            .a11y-option.active .a11y-option-check {
+                opacity: 1;
+            }
+
+            /* Botón de reset */
+            .a11y-reset {
+                margin-top: 10px;
+                background: #fee2e2;
+                color: ${CONFIG.colors.danger};
+                border: 2px solid transparent;
+            }
+
+            .a11y-reset:hover {
+                background: #fecaca;
+                border-color: #fca5a5;
+            }
+
+            /* === CLASES DE ACCESIBILIDAD === */
+            
+            /* Tamaño de texto */
+            .a11y-text-large body,
+            .a11y-text-large .main-content,
+            .a11y-text-large .sidebar,
+            .a11y-text-large .card,
+            .a11y-text-large button,
+            .a11y-text-large input,
+            .a11y-text-large select {
+                font-size: 1em !important;
+            }
+
+            .a11y-text-xlarge body,
+            .a11y-text-xlarge .main-content,
+            .a11y-text-xlarge .sidebar,
+            .a11y-text-xlarge .card,
+            .a11y-text-xlarge button,
+            .a11y-text-xlarge input,
+            .a11y-text-xlarge select {
+                font-size: 1.1em !important;
+            }
+
+            .a11y-text-xxlarge body,
+            .a11y-text-xxlarge .main-content,
+            .a11y-text-xxlarge .sidebar,
+            .a11y-text-xxlarge .card,
+            .a11y-text-xxlarge button,
+            .a11y-text-xxlarge input,
+            .a11y-text-xxlarge select {
+                font-size: 1.2em !important;
+            }
+            .a11y-high-contrast .ggg{
+            color:black;
+            }
+            /* Alto contraste */
+            .a11y-high-contrast {
+                background: #ffffff !important;
+                
+            }
+
+            .a11y-high-contrast body {
+                
+                color: black !important;
+            }
+
+            .a11y-high-contrast
+            .a11y-high-contrast .card{
+            
+            }
+            .a11y-high-contrast .sidebar {
+                background: #7ac500 !important;
+                color: #ffffff !important;
+                !important;
+            }
+
+       
+
+            .a11y-high-contrast .text-gray-600,
+            .a11y-high-contrast .text-gray-800 {
+                color: black !important;
+            }
+
+            .a11y-high-contrast a {
+                color: #FFFFE0 !important;
+                
+            }
+
+            /* Modo oscuro */
+            .a11y-dark-mode {
+                filter: invert(1) hue-rotate(180deg) !important;
+            }
+
+            .a11y-dark-mode img,
+            .a11y-dark-mode svg,
+            .a11y-dark-mode video,
+            .a11y-dark-mode iframe {
+                filter: invert(1) hue-rotate(180deg) !important;
+            }
+
+            /* Resaltar enlaces */
+            .a11y-highlight-links a {
+                 !important;
+                padding: 2px 4px !important;
+                !important;
+                border-bottom: 3px solid red  !important;
+                font-weight: 600 !important;
+            }
+
+            /* Cursor grande */
+            .a11y-big-cursor * {
+/* Círculo con punto en medio - Como puntero láser */
+cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="none" stroke="%23000" stroke-width="2"/><circle cx="16" cy="16" r="4" fill="%23000"/></svg>') 16 16, auto !important;            }
+
+            /* Espaciado */
+            .a11y-spacing * {
+                letter-spacing: 0.08em !important;
+                line-height: 1.0 !important;
+            }
+
+            .a11y-spacing p,
+            .a11y-spacing li {
+                margin-bottom: 0.8em !important;
+            }
+
+            /* Screen reader only */
+            .sr-only {
+                position: absolute;
+                width: 1px;
+                height: 1px;
+                padding: 0;
+                margin: -1px;
+                overflow: hidden;
+                clip: rect(0, 0, 0, 0);
+                white-space: nowrap;
+                border: 0;
+            }
+
+            /* Responsive */
+            @media (max-width: 640px) {
+                .a11y-widget {
+                    bottom: 20px;
+                    right: 20px;
+                }
+                
+                .a11y-toggle-btn {
+                    width: 50px;
+                    height: 50px;
+                    font-size: 20px;
+                }
+                
+                .a11y-panel {
+                    width: calc(100vw - 40px);
+                    right: -10px;
+                }
+            }
+
+            @media (max-width: 480px) {
+                .a11y-widget {
+                    bottom: 10px;
+                    right: 10px;
+                }
+            }
+        `;
+        document.head.appendChild(styleSheet);
+
+        // Estado
+        const state = {
+            textSize: 0, // 0: normal, 1: large, 2: xlarge, 3: xxlarge
+            highContrast: false,
+            darkMode: false,
+            highlightLinks: false,
+            bigCursor: false,
+            spacing: false,
+            panelOpen: false
+        };
+
+        // Funciones de utilidad
+        const utils = {
+            saveState() {
+                try {
+                    localStorage.setItem(CONFIG.storageKey, JSON.stringify(state));
+                } catch (e) {
+                    console.warn('No se pudo guardar el estado:', e);
+                }
+            },
+
+            loadState() {
+                try {
+                    const saved = localStorage.getItem(CONFIG.storageKey);
+                    if (saved) {
+                        const parsed = JSON.parse(saved);
+                        Object.assign(state, parsed);
+                        this.applyState();
+                    }
+                } catch (e) {
+                    console.warn('No se pudo cargar el estado:', e);
+                }
+            },
+
+            applyState() {
+                // Aplicar tamaño de texto
+                this.updateTextSize(state.textSize, true);
+                
+                // Aplicar otras opciones
+                const options = [
+                    'highContrast',
+                    'darkMode', 
+                    'highlightLinks',
+                    'bigCursor',
+                    'spacing'
+                ];
+                
+                options.forEach(option => {
+                    this.toggleClass(option, state[option], true);
+                    this.updateButtonState(option, state[option]);
+                });
+            },
+
+            toggleOption(option) {
+                if (option === 'textSize') {
+                    const nextSize = (state.textSize + 1) % 4;
+                    this.updateTextSize(nextSize);
+                } else if (option === 'reset') {
+                    this.resetAll();
+                } else {
+                    const newValue = !state[option];
+                    state[option] = newValue;
+                    this.toggleClass(option, newValue);
+                    this.updateButtonState(option, newValue);
+                    this.saveState();
+                    this.announceChange(option, newValue);
+                }
+            },
+
+            updateTextSize(level, silent = false) {
+                // Remover clases anteriores
+                const textClasses = [
+                    'a11y-text-large',
+                    'a11y-text-xlarge', 
+                    'a11y-text-xxlarge'
+                ];
+                document.documentElement.classList.remove(...textClasses);
+                
+                // Aplicar nueva clase
+                state.textSize = level;
+                if (level === 1) {
+                    document.documentElement.classList.add('a11y-text-large');
+                } else if (level === 2) {
+                    document.documentElement.classList.add('a11y-text-xlarge');
+                } else if (level === 3) {
+                    document.documentElement.classList.add('a11y-text-xxlarge');
+                }
+                
+                // Actualizar UI
+                this.updateButtonState('textSize', level);
+                
+                if (!silent) {
+                    this.saveState();
+                    this.announceTextSize(level);
+                }
+            },
+
+            toggleClass(option, enabled, silent = false) {
+                const className = `a11y-${option.replace(/([A-Z])/g, '-$1').toLowerCase()}`;
+                
+                if (enabled) {
+                    document.documentElement.classList.add(className);
+                } else {
+                    document.documentElement.classList.remove(className);
+                }
+                
+                if (!silent) {
+                    state[option] = enabled;
+                    this.saveState();
+                }
+            },
+
+            updateButtonState(option, value) {
+                const button = document.querySelector(`[data-option="${option}"]`);
+                if (!button) return;
+                
+                if (option === 'textSize') {
+                    const label = button.querySelector('.a11y-option-text');
+                    const sizes = ['Normal', 'Grande', 'Muy grande', 'Extra grande'];
+                    if (label) {
+                        label.textContent = `Tamaño de texto: ${sizes[value]}`;
+                    }
+                    button.classList.toggle('active', value > 0);
+                    button.setAttribute('data-level', value);
+                } else {
+                    button.classList.toggle('active', value);
+                }
+            },
+
+            announceChange(option, isActive) {
+                const messages = {
+                    highContrast: isActive ? 'Alto contraste activado' : 'Alto contraste desactivado',
+                    darkMode: isActive ? 'Modo oscuro activado' : 'Modo oscuro desactivado',
+                    highlightLinks: isActive ? 'Enlaces resaltados' : 'Enlaces normales',
+                    bigCursor: isActive ? 'Cursor grande activado' : 'Cursor normal',
+                    spacing: isActive ? 'Espaciado mejorado' : 'Espaciado normal'
+                };
+                
+                if (messages[option]) {
+                    this.speak(messages[option]);
+                }
+            },
+
+            announceTextSize(level) {
+                const sizes = [
+                    'Tamaño de texto normal',
+                    'Tamaño de texto grande',
+                    'Tamaño de texto muy grande',
+                    'Tamaño de texto extra grande'
+                ];
+                this.speak(sizes[level]);
+            },
+
+            speak(text) {
+                // Para lectores de pantalla
+                const announcement = document.createElement('div');
+                announcement.setAttribute('aria-live', 'polite');
+                announcement.setAttribute('aria-atomic', 'true');
+                announcement.className = 'sr-only';
+                announcement.textContent = text;
+                document.body.appendChild(announcement);
+                
+                setTimeout(() => {
+                    document.body.removeChild(announcement);
+                }, 1000);
+            },
+
+            resetAll() {
+                // Restaurar estado por defecto
+                state.textSize = 0;
+                state.highContrast = false;
+                state.darkMode = false;
+                state.highlightLinks = false;
+                state.bigCursor = false;
+                state.spacing = false;
+                
+                // Remover todas las clases de accesibilidad
+                const classes = [
+                    'a11y-text-large',
+                    'a11y-text-xlarge',
+                    'a11y-text-xxlarge',
+                    'a11y-high-contrast',
+                    'a11y-dark-mode',
+                    'a11y-highlight-links',
+                    'a11y-big-cursor',
+                    'a11y-spacing'
+                ];
+                
+                document.documentElement.classList.remove(...classes);
+                
+                // Actualizar botones
+                const options = [
+                    'textSize',
+                    'highContrast',
+                    'darkMode',
+                    'highlightLinks',
+                    'bigCursor',
+                    'spacing'
+                ];
+                
+                options.forEach(option => {
+                    this.updateButtonState(option, state[option]);
+                });
+                
+                this.saveState();
+                this.speak('Todas las opciones han sido restablecidas');
+            }
+        };
+
+        // Crear el widget
+        function createWidget() {
+            // Verificar si ya existe
+            if (document.querySelector('.a11y-widget')) {
+                return;
+            }
+
+            // Crear contenedor principal
+            const widget = document.createElement('div');
+            widget.className = 'a11y-widget';
+            
+            // Crear botón toggle
+            const toggleBtn = document.createElement('button');
+            toggleBtn.className = 'a11y-toggle-btn';
+            toggleBtn.innerHTML = 'A';
+            toggleBtn.setAttribute('aria-label', 'Abrir panel de accesibilidad');
+            toggleBtn.setAttribute('aria-expanded', 'false');
+            toggleBtn.setAttribute('title', 'Accesibilidad');
+            
+            // Crear panel
+            const panel = document.createElement('div');
+            panel.className = 'a11y-panel';
+            panel.setAttribute('role', 'dialog');
+            panel.setAttribute('aria-label', 'Opciones de accesibilidad');
+            panel.setAttribute('aria-modal', 'true');
+            
+            // Contenido del panel
+            panel.innerHTML = `
+                <div class="a11y-header">
+                    <h2 class="a11y-title">Opciones de Accesibilidad</h2>
+                    <button class="a11y-close" aria-label="Cerrar panel">×</button>
+                </div>
+                <div class="a11y-options">
+                    <button class="a11y-option" data-option="textSize" data-level="0">
+                        <span class="a11y-option-label">
+                            <span class="a11y-option-icon">🔍</span>
+                            <span class="a11y-option-text">Tamaño de texto: Normal</span>
+                        </span>
+                        <span class="a11y-option-check">✓</span>
+                    </button>
+                    
+                    <button class="a11y-option" data-option="highContrast">
+                        <span class="a11y-option-label">
+                            <span class="a11y-option-icon">◐</span>
+                            <span>Alto contraste</span>
+                        </span>
+                        <span class="a11y-option-check">✓</span>
+                    </button>
+                    
+                    <button class="a11y-option" data-option="darkMode">
+                        <span class="a11y-option-label">
+                            <span class="a11y-option-icon">🌙</span>
+                            <span>Modo oscuro</span>
+                        </span>
+                        <span class="a11y-option-check">✓</span>
+                    </button>
+                    
+                    <button class="a11y-option" data-option="highlightLinks">
+                        <span class="a11y-option-label">
+                            <span class="a11y-option-icon">🔗</span>
+                            <span>Resaltar enlaces</span>
+                        </span>
+                        <span class="a11y-option-check">✓</span>
+                    </button>
+                    
+                    <button class="a11y-option" data-option="bigCursor">
+                        <span class="a11y-option-label">
+                            <span class="a11y-option-icon">👆</span>
+                            <span>Cursor grande</span>
+                        </span>
+                        <span class="a11y-option-check">✓</span>
+                    </button>
+                    
+                    <button class="a11y-option" data-option="spacing">
+                        <span class="a11y-option-label">
+                            <span class="a11y-option-icon">↔️</span>
+                            <span>Mejor espaciado</span>
+                        </span>
+                        <span class="a11y-option-check">✓</span>
+                    </button>
+                    
+                    <button class="a11y-option a11y-reset" data-option="reset">
+                        <span class="a11y-option-label">
+                            <span class="a11y-option-icon">↺</span>
+                            <span>Restablecer todo</span>
+                        </span>
+                    </button>
+                </div>
+            `;
+            
+            // Agregar al DOM
+            widget.appendChild(panel);
+            widget.appendChild(toggleBtn);
+            document.body.appendChild(widget);
+            
+            // Event Listeners
+            toggleBtn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                state.panelOpen = !state.panelOpen;
+                panel.classList.toggle('active', state.panelOpen);
+                toggleBtn.setAttribute('aria-expanded', state.panelOpen);
+                
+                if (state.panelOpen) {
+                    // Enfocar el primer botón del panel
+                    const firstBtn = panel.querySelector('.a11y-option');
+                    if (firstBtn) firstBtn.focus();
+                }
+            });
+            
+            panel.querySelector('.a11y-close').addEventListener('click', function() {
+                state.panelOpen = false;
+                panel.classList.remove('active');
+                toggleBtn.setAttribute('aria-expanded', 'false');
+                toggleBtn.focus();
+            });
+            
+            // Clic en opciones
+            panel.addEventListener('click', function(e) {
+                const optionBtn = e.target.closest('.a11y-option');
+                if (optionBtn) {
+                    const option = optionBtn.dataset.option;
+                    utils.toggleOption(option);
+                }
+            });
+            
+            // Cerrar al hacer clic fuera
+            document.addEventListener('click', function(e) {
+                if (!widget.contains(e.target) && state.panelOpen) {
+                    state.panelOpen = false;
+                    panel.classList.remove('active');
+                    toggleBtn.setAttribute('aria-expanded', 'false');
+                }
+            });
+            
+            // Cerrar con Escape
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape' && state.panelOpen) {
+                    state.panelOpen = false;
+                    panel.classList.remove('active');
+                    toggleBtn.setAttribute('aria-expanded', 'false');
+                    toggleBtn.focus();
+                }
+            });
+            
+            // Navegación por teclado en el panel
+            panel.addEventListener('keydown', function(e) {
+                if (e.key === 'Tab') {
+                    const focusable = panel.querySelectorAll('button');
+                    const first = focusable[0];
+                    const last = focusable[focusable.length - 1];
+                    
+                    if (e.shiftKey && document.activeElement === first) {
+                        e.preventDefault();
+                        last.focus();
+                    } else if (!e.shiftKey && document.activeElement === last) {
+                        e.preventDefault();
+                        first.focus();
+                    }
+                }
+            });
+            
+            return { widget, toggleBtn, panel };
+        }
+
+        // Inicializar
+        function initAccessibility() {
+            // Esperar a que cargue Tailwind
+            setTimeout(() => {
+                createWidget();
+                utils.loadState();
+                
+                // Exponer API global
+                window.Accessibility = {
+                    toggle: function(option) {
+                        utils.toggleOption(option);
+                    },
+                    reset: function() {
+                        utils.resetAll();
+                    },
+                    getState: function() {
+                        return { ...state };
+                    },
+                    openPanel: function() {
+                        const panel = document.querySelector('.a11y-panel');
+                        const toggleBtn = document.querySelector('.a11y-toggle-btn');
+                        if (panel && toggleBtn) {
+                            state.panelOpen = true;
+                            panel.classList.add('active');
+                            toggleBtn.setAttribute('aria-expanded', 'true');
+                        }
+                    },
+                    closePanel: function() {
+                        const panel = document.querySelector('.a11y-panel');
+                        const toggleBtn = document.querySelector('.a11y-toggle-btn');
+                        if (panel && toggleBtn) {
+                            state.panelOpen = false;
+                            panel.classList.remove('active');
+                            toggleBtn.setAttribute('aria-expanded', 'false');
+                        }
+                    }
+                };
+                
+                console.log('✅ Widget de accesibilidad inicializado');
+            }, 100);
+        }
+
+        // Inicializar cuando el DOM esté listo
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initAccessibility);
+        } else {
+            initAccessibility();
+        }
+
+    })();
+    </script>
+</body>
+</html>

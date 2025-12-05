@@ -1,0 +1,1418 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Empleados EMCAGUA</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
+        * { font-family: 'Poppins', sans-serif; }
+        .bg-primary { background-color: #479d22; }
+        .text-primary { color: #479d22; }
+        .bg-documents { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
+        .bg-invoices { background: linear-gradient(135deg, #10b981, #047857); }
+        .bg-messages { background: linear-gradient(135deg, #f59e0b, #d97706); }
+        .bg-news { background: linear-gradient(135deg, #8b5cf6, #7c3aed); }
+        .hover-primary:hover { background-color: #3a8019; }
+        .active-menu { background-color: rgba(255,255,255,0.2) !important; }
+        .sidebar { transition: transform 0.3s ease; }
+        @media (max-width: 768px) {
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.open { transform: translateX(0); }
+            .main-content { margin-left: 0 !important; }
+        }
+        .loading { opacity: 0.6; pointer-events: none; }
+        .chart-container { position: relative; height: 250px; width: 100%; }
+        .notification-badge {
+            position: absolute;
+            top: -2px;
+            right: -2px;
+            background: #ef4444;
+            color: white;
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            font-size: 0.7rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .card-hover {
+            transition: all 0.3s ease;
+            transform: translateY(0);
+            cursor: pointer;
+        }
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    
+    <!-- Mobile Menu Button -->
+    <button onclick="toggleSidebar()" class="md:hidden fixed top-4 left-4 z-50 bg-primary text-white p-3 rounded-lg shadow-lg">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+        </svg>
+    </button>
+
+    <!-- Sidebar para Empleados -->
+    <div id="sidebar" class="sidebar fixed top-0 left-0 h-full w-80 bg-primary text-white shadow-2xl z-40 overflow-y-auto">
+        <div class="p-6">
+            <div class="flex items-center justify-between mb-8">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-white/20 rounded-lg flex items-center justify-center">
+                        <img src="logo.png" alt="EMCAGUA">
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold">EMCAGUA APC</h1>
+                        <p class="text-green-100 text-xs">Panel de Empleado</p>
+                    </div>
+                </div>
+            </div>
+
+            <nav class="space-y-4">
+                <!-- Grupo Principal -->
+                <div class="sidebar-group">
+                    <div class="sidebar-title">Principal</div>
+                    <div class="space-y-1">
+                        <a href="dashboard-empleado.html" class="active-menu flex items-center space-x-3 p-3 rounded-lg hover:bg-white/10 transition">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
+                            </svg>
+                            <span>Dashboard Principal</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Grupo Gestión -->
+                <div class="sidebar-group">
+                    <div class="sidebar-title">Gestión</div>
+                    <div class="space-y-1">
+                        <a href="empleado-documentos.html" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-white/10 transition">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                            </svg>
+                            <span>Documentos</span>
+                        </a>
+                        <a href="empleado-facturas.html" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-white/10 transition relative">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 14l6-6m-5.5 5.5h.01m4.99 5h.01M2 12a10 10 0 1110 10M12 8v4l3 3"></path>
+                            </svg>
+                            <span>Revisar Facturas</span>
+                            
+                        </a>
+                        <a href="empleado-mensajes.html" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-white/10 transition relative">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path>
+                            </svg>
+                            <span>Mensajes</span>
+                             
+                        </a>
+
+                    
+</a>
+
+                        
+                    </div>
+                </div>
+
+                <!-- Grupo Comunicación -->
+                <div class="sidebar-group">
+                    <div class="sidebar-title">Comunicación</div>
+                    <div class="space-y-1">
+                        <a href="empleado-noticias.html" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-white/10 transition">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9m0 0v12m0 0h2m-2 0h4"></path>
+                            </svg>
+                            <span>Publicar Noticias</span>
+                        </a>
+                    </div>
+                </div>
+
+                
+
+                <hr class="my-4 border-white/20">
+                
+                <a href="login.html" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-red-500/20 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+                    </svg>
+                    <span>Cerrar Sesión</span>
+                </a>
+            </nav>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content md:ml-80 p-4 md:p-8">
+        
+        <!-- Top Bar -->
+        <div class="bg-white rounded-xl shadow-lg p-4 mb-6 flex flex-wrap items-center justify-between">
+            <div>
+                <h2 class="text-2xl font-bold text-gray-800">Dashboard Empleado</h2>
+                <p class="text-gray-600 text-sm">Panel de gestión para empleados</p>
+            </div>
+            <div class="flex items-center space-x-4 mt-4 md:mt-0">
+                <div class="text-right">
+                    <p class="font-semibold text-gray-800" ></p>
+                   
+                </div>
+                
+            </div>
+        </div>
+
+        <!-- Loading State -->
+        <div id="loading-indicator" class="fixed top-0 left-0 w-full h-1 bg-primary z-50" style="display: none;">
+            <div class="h-full bg-green-600 animate-pulse"></div>
+        </div>
+
+        <!-- Stats Grid para Empleados -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+            <!-- Documentos Pendientes -->
+            <a href="empleado-documentos.html" class="zz bg-documents rounded-xl shadow-lg p-6 text-white card-hover block">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-blue-100 text-sm mb-2">Documentos</p>
+                        <p class="text-4xl font-bold" id="stat-documents">0</p>
+                        <p class="text-blue-100 text-xs mt-2">Por procesar</p>
+                    </div>
+                    <div class="bg-white/20 p-3 rounded-lg">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                    </div>
+                </div>
+            </a>
+
+            <!-- Facturas Pendientes -->
+            <a href="empleado-facturas.html" class="zz bg-invoices rounded-xl shadow-lg p-6 text-white card-hover block">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-green-100 text-sm mb-2">Facturas</p>
+                        <p class="text-4xl font-bold" id="stat-invoices">0</p>
+                        <p class="text-green-100 text-xs mt-2">Por revisar</p>
+                    </div>
+                    <div class="bg-white/20 p-3 rounded-lg">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 14l6-6m-5.5 5.5h.01m4.99 5h.01M2 12a10 10 0 1110 10M12 8v4l3 3"></path>
+                        </svg>
+                    </div>
+                </div>
+            </a>
+
+            <!-- Mensajes Nuevos -->
+            <a href="empleado-mensajes.html" class="zz bg-messages rounded-xl shadow-lg p-6 text-white card-hover block">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-yellow-100 text-sm mb-2">Mensajes</p>
+                        <p class="text-4xl font-bold" id="stat-messages">0</p>
+                        <p class="text-yellow-100 text-xs mt-2">Sin responder</p>
+                    </div>
+                    <div class="bg-white/20 p-3 rounded-lg">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path>
+                        </svg>
+                    </div>
+                </div>
+            </a>
+
+            <!-- Noticias Publicadas -->
+            <a href="empleado-noticias.html" class="zz bg-news rounded-xl shadow-lg p-6 text-white card-hover block">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-purple-100 text-sm mb-2">Noticias</p>
+                        <p class="text-4xl font-bold" id="stat-news">0</p>
+                        <p class="text-purple-100 text-xs mt-2">Este mes</p>
+                    </div>
+                    <div class="bg-white/20 p-3 rounded-lg">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9m0 0v12m0 0h2m-2 0h4"></path>
+                        </svg>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <!-- Acciones Rápidas -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+            <!-- Acciones Documentos -->
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <h3 class="text-xl font-bold text-gray-800 mb-4">Acciones Rápidas - Documentos</h3>
+                <div class="space-y-3">
+                    <a href="empleado-documentos.html?nuevo=true" class="w-full bg-blue-500 hover:bg-blue-600 text-white py-3 px-4 rounded-lg font-semibold transition flex items-center justify-center space-x-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                        </svg>
+                        <span>Nuevo Documento</span>
+                    </a>
+                    <a href="empleado-documentos.html" class="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 px-4 rounded-lg font-semibold transition flex items-center justify-center space-x-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                        <span class="ggg">Ver Todos los Documentos</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Acciones Mensajes -->
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <h3 class="text-xl font-bold text-gray-800 mb-4">Acciones Rápidas - Mensajes</h3>
+                <div class="space-y-3">
+                    <a href="empleado-mensajes.html" class="w-full bg-yellow-500 hover:bg-yellow-600 text-white py-3 px-4 rounded-lg font-semibold transition flex items-center justify-center space-x-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path>
+                        </svg>
+                        <span>Responder Mensajes</span>
+                    </a>
+                    <a href="empleado-noticias.html?nuevo=true" class="w-full bg-purple-500 hover:bg-purple-600 text-white py-3 px-4 rounded-lg font-semibold transition flex items-center justify-center space-x-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                        </svg>
+                        <span>Publicar Noticia</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Actividad Reciente -->
+        <div class="bg-white rounded-xl shadow-lg p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold text-gray-800">Actividad Reciente</h3>
+                
+            </div>
+            <div id="recent-activity" class="space-y-4">
+                <div class="text-center py-8">
+                    <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
+                    <p class="text-gray-500 mt-2">Cargando actividad...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuración de Supabase
+        const SUPABASE_URL = "https://jgrjgrpywtaeotuzqbsa.supabase.co";
+        const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpncmpncnB5d3RhZW90dXpxYnNhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQzMTg4ODIsImV4cCI6MjA3OTg5NDg4Mn0.VN0U5ul6_LgyjS_oKzuMHrHfGF_i82NDXcM3y_gzX-g";
+
+        // Inicializar Supabase
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        // Variables globales
+        let currentEmployee = null;
+
+        // Inicializar la aplicación
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('Inicializando dashboard empleado...');
+            loadEmployeeInfo();
+            refreshData();
+            
+            // Configurar auto-refresh cada 2 minutos
+            setInterval(refreshData, 120000);
+        });
+
+        // Toggle sidebar on mobile
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+        }
+
+        // Cargar información del empleado
+        async function loadEmployeeInfo() {
+            try {
+                // En una app real, obtendrías el ID del empleado de la sesión
+                const employeeData = {
+                    name: 'Juan Pérez',
+                    role: 'Empleado de Gestión',
+                    department: 'Atención al Cliente'
+                };
+                
+                currentEmployee = employeeData;
+                
+                document.getElementById('employee-name').textContent = employeeData.name;
+                document.getElementById('employee-role').textContent = employeeData.role;
+                
+            } catch (error) {
+                console.error('Error cargando información del empleado:', error);
+            }
+        }
+
+        // Refrescar todos los datos
+        async function refreshData() {
+            console.log('Refrescando datos del dashboard...');
+            await Promise.all([
+                loadDashboardStats(),
+                loadRecentActivity()
+            ]);
+            console.log('Datos actualizados correctamente');
+        }
+
+        // Cargar estadísticas del dashboard
+        async function loadDashboardStats() {
+            try {
+                // Obtener conteos de cada sección
+                const documentsCount = await getDocumentsCount();
+                const invoicesCount = await getPendingInvoicesCount();
+                const messagesCount = await getUnreadMessagesCount();
+                const newsCount = await getThisMonthNewsCount();
+
+                // Actualizar la UI
+                document.getElementById('stat-documents').textContent = documentsCount;
+                document.getElementById('stat-invoices').textContent = invoicesCount;
+                document.getElementById('stat-messages').textContent = messagesCount;
+                document.getElementById('stat-news').textContent = newsCount;
+
+                // Actualizar badges
+                document.getElementById('invoice-badge').textContent = invoicesCount;
+                document.getElementById('message-badge').textContent = messagesCount;
+
+            } catch (error) {
+                console.error('Error cargando estadísticas:', error);
+            }
+        }
+
+        // Funciones para obtener conteos
+        async function getDocumentsCount() {
+            try {
+                const { count, error } = await supabase
+                    .from('documentos')
+                    .select('*', { count: 'exact', head: true })
+                    .eq('estado', 'pendiente');
+                
+                if (error) throw error;
+                return count || 0;
+            } catch (error) {
+                console.error('Error contando documentos:', error);
+                return 5; // Valor por defecto
+            }
+        }
+
+        async function getPendingInvoicesCount() {
+            try {
+                const { count, error } = await supabase
+                    .from('facturas')
+                    .select('*', { count: 'exact', head: true })
+                    .eq('estado', 'pendiente');
+                
+                if (error) throw error;
+                return count || 0;
+            } catch (error) {
+                console.error('Error contando facturas:', error);
+                return 3; // Valor por defecto
+            }
+        }
+
+        async function getUnreadMessagesCount() {
+    try {
+        console.log('🔄 Contando mensajes no leídos de WhatsApp...');
+        
+        // Contar mensajes donde estado = 'no_leido' en la tabla whatsaap
+        const { count, error } = await supabase
+            .from('whatsaap')  // <-- TABLA CORRECTA
+            .select('*', { count: 'exact', head: true })
+            .eq('estado', 'no_leido');  // <-- COLUMNA CORRECTA
+        
+        if (error) {
+            console.error('❌ Error contando mensajes WhatsApp:', error);
+            return 3; // Valor por defecto
+        }
+        
+        console.log(`✅ Mensajes WhatsApp no leídos: ${count}`);
+        return count || 0;
+        
+    } catch (error) {
+        console.error('❌ Error general contando mensajes WhatsApp:', error);
+        return 3; // Valor por defecto
+    }
+}
+
+async function getRecentMessages() {
+    try {
+        console.log('📱 Obteniendo mensajes recientes de WhatsApp...');
+        
+        const { data, error } = await supabase
+            .from('whatsaap')  // <-- TABLA CORRECTA
+            .select('*')
+            .order('fecha_hora', { ascending: false })  // <-- COLUMNA CORRECTA
+            .limit(3);
+        
+        if (error) {
+            console.error('❌ Error obteniendo mensajes WhatsApp:', error);
+            return [];
+        }
+        
+        console.log(`✅ Mensajes WhatsApp obtenidos: ${data?.length || 0}`);
+        
+        return (data || []).map(msg => ({
+            titulo: msg.estado === 'no_leido' ? 'Nuevo mensaje WhatsApp' : 'Mensaje WhatsApp',
+            descripcion: `${msg.nombre_cliente || 'Cliente'}: ${msg.mensaje?.substring(0, 50) || 'Sin mensaje'}...`,
+            fecha: msg.fecha_hora || msg.created_at,
+            icon: msg.estado === 'no_leido' ? '📱' : '📲'
+        }));
+        
+    } catch (error) {
+        console.error('❌ Error en getRecentMessages:', error);
+        return [];
+    }
+}
+
+
+
+       async function getThisMonthNewsCount() {
+    try {
+        console.log('📰 Contando noticias de este mes (caracol)...');
+        
+        const startOfMonth = new Date();
+        startOfMonth.setDate(1);
+        startOfMonth.setHours(0, 0, 0, 0);
+
+        const { count, error } = await supabase
+            .from('caracol')  // <-- TABLA CORRECTA
+            .select('*', { count: 'exact', head: true })
+            .eq('estado', 'publicado')  // Solo noticias publicadas
+            .gte('fecha_publicacion', startOfMonth.toISOString());
+        
+        if (error) {
+            console.error('❌ Error contando noticias (caracol):', error);
+            return 0; // Valor por defecto
+        }
+        
+        console.log(`✅ Noticias este mes (caracol): ${count}`);
+        return count || 0;
+    } catch (error) {
+        console.error('❌ Error general contando noticias:', error);
+        return 0; // Valor por defecto
+    }
+}
+
+        // Cargar actividad reciente
+        async function loadRecentActivity() {
+            try {
+                const activityContainer = document.getElementById('recent-activity');
+                
+                // Obtener actividad reciente de todas las tablas
+                const [documents, invoices, messages, news] = await Promise.all([
+                    getRecentDocuments(),
+                    getRecentInvoices(),
+                    getRecentMessages(),
+                    getRecentNews()
+                ]);
+
+                // Combinar y ordenar por fecha
+                let allActivities = [
+                    ...documents.map(doc => ({ ...doc, type: 'document', icon: '📄' })),
+                    ...invoices.map(inv => ({ ...inv, type: 'invoice', icon: '💰' })),
+                    ...messages.map(msg => ({ ...msg, type: 'message', icon: '💬' })),
+                    ...news.map(n => ({ ...n, type: 'news', icon: '📢' }))
+                ];
+
+                // Ordenar por fecha (más reciente primero) y tomar los 5 más recientes
+                allActivities.sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+                allActivities = allActivities.slice(0, 5);
+
+                let html = '';
+                if (allActivities.length === 0) {
+                    html = `
+                        <div class="text-center py-8 text-gray-500">
+                            No hay actividad reciente
+                        </div>
+                    `;
+                } else {
+                    allActivities.forEach(activity => {
+                        const timeAgo = getTimeAgo(new Date(activity.fecha));
+                        html += `
+                            <div class="flex items-center space-x-4 p-4 bg-gray-50 rounded-lg">
+                                <div class="w-10 h-10 bg-white rounded-full flex items-center justify-center text-xl">
+                                    ${activity.icon}
+                                </div>
+                                <div class="flex-1">
+                                    <p class="font-semibold text-gray-800">${activity.titulo}</p>
+                                    <p class="text-sm text-gray-500">${activity.descripcion}</p>
+                                </div>
+                                <span class="text-xs text-gray-400">${timeAgo}</span>
+                            </div>
+                        `;
+                    });
+                }
+
+                activityContainer.innerHTML = html;
+
+            } catch (error) {
+                console.error('Error cargando actividad reciente:', error);
+                activityContainer.innerHTML = `
+                    <div class="text-center py-8 text-red-600">
+                        Error cargando actividad
+                    </div>
+                `;
+            }
+        }
+
+        // Funciones auxiliares para obtener datos recientes
+        async function getRecentDocuments() {
+            try {
+                const { data, error } = await supabase
+                    .from('documentos')
+                    .select('*')
+                    .order('created_at', { ascending: false })
+                    .limit(3);
+                
+                if (error) throw error;
+                
+                return (data || []).map(doc => ({
+                    titulo: 'Documento creado',
+                    descripcion: doc.titulo,
+                    fecha: doc.created_at
+                }));
+            } catch (error) {
+                console.error('Error obteniendo documentos recientes:', error);
+                return [];
+            }
+        }
+
+        async function getRecentInvoices() {
+            try {
+                const { data, error } = await supabase
+                    .from('facturas')
+                    .select('*')
+                    .order('created_at', { ascending: false })
+                    .limit(3);
+                
+                if (error) throw error;
+                
+                return (data || []).map(inv => ({
+                    titulo: 'Factura revisada',
+                    descripcion: `Factura ${inv.numero_factura}`,
+                    fecha: inv.created_at
+                }));
+            } catch (error) {
+                console.error('Error obteniendo facturas recientes:', error);
+                return [];
+            }
+        }
+
+        async function getRecentMessages() {
+            try {
+                const { data, error } = await supabase
+                    .from('mensajes')
+                    .select('*')
+                    .order('created_at', { ascending: false })
+                    .limit(3);
+                
+                if (error) throw error;
+                
+                return (data || []).map(msg => ({
+                    titulo: 'Mensaje respondido',
+                    descripcion: `De: ${msg.nombre_cliente}`,
+                    fecha: msg.created_at
+                }));
+            } catch (error) {
+                console.error('Error obteniendo mensajes recientes:', error);
+                return [];
+            }
+        }
+
+        async function getRecentNews() {
+            try {
+                const { data, error } = await supabase
+                    .from('caracol')
+                    .select('*')
+                    .order('created_at', { ascending: false })
+                    .limit(3);
+                
+                if (error) throw error;
+                
+                return (data || []).map(caracol => ({
+                    titulo: 'Noticia publicada',
+                    descripcion: caracol.titulo,
+                    fecha: caracol.created_at
+                }));
+            } catch (error) {
+                console.error('Error obteniendo noticias recientes:', error);
+                return [];
+            }
+        }
+
+        // Función para calcular tiempo relativo
+        function getTimeAgo(date) {
+            const now = new Date();
+            const diffMs = now - date;
+            const diffMins = Math.floor(diffMs / 60000);
+            const diffHours = Math.floor(diffMs / 3600000);
+            const diffDays = Math.floor(diffMs / 86400000);
+
+            if (diffMins < 1) return 'Ahora mismo';
+            if (diffMins < 60) return `Hace ${diffMins} min`;
+            if (diffHours < 24) return `Hace ${diffHours} h`;
+            return `Hace ${diffDays} días`;
+        }
+
+        // Función para mostrar/ocultar loading
+        function setLoading(loading) {
+            const indicator = document.getElementById('loading-indicator');
+            if (loading) {
+                indicator.style.display = 'block';
+                document.body.classList.add('loading');
+            } else {
+                indicator.style.display = 'none';
+                document.body.classList.remove('loading');
+            }
+        }
+ // ====== ACCESIBILIDAD - CÓDIGO CORREGIDO ======
+    (function () {
+        'use strict';
+        
+        // Configuración
+        const CONFIG = {
+            storageKey: 'emcagua_a11y_settings',
+            colors: {
+                primary: '#479d22', // Color de EMCAGUA
+                primaryHover: '#3a8019',
+                success: '#10b981',
+                danger: '#ef4444'
+            }
+        };
+
+        // Aplicar estilos
+        const styleSheet = document.createElement('style');
+        styleSheet.textContent = `
+            /* Widget principal */
+            .a11y-widget {
+                position: fixed;
+                bottom: 30px;
+                right: 30px;
+                z-index: 10000;
+                font-family: 'Poppins', sans-serif;
+            }
+
+            /* Botón principal */
+            .a11y-toggle-btn {
+                width: 60px;
+                height: 60px;
+                border-radius: 50%;
+                background: ${CONFIG.colors.primary};
+                color: white;
+                border: none;
+                cursor: pointer;
+                font-size: 24px;
+                font-weight: bold;
+                box-shadow: 0 4px 20px rgba(71, 157, 34, 0.4);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                transition: all 0.3s ease;
+                z-index: 10001;
+            }
+
+            .a11y-toggle-btn:hover {
+                transform: scale(1.1);
+                background: ${CONFIG.colors.primaryHover};
+                box-shadow: 0 6px 25px rgba(71, 157, 34, 0.5);
+            }
+
+            /* Panel de opciones */
+            .a11y-panel {
+                position: absolute;
+                bottom: 70px;
+                right: 0;
+                width: 320px;
+                background: white;
+                border-radius: 16px;
+                padding: 20px;
+                box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+                display: none;
+                animation: slideUp 0.3s ease;
+                z-index: 10000;
+            }
+
+            .a11y-panel.active {
+                display: block;
+            }
+
+            @keyframes slideUp {
+                from {
+                    opacity: 0;
+                    transform: translateY(20px);
+                }
+                to {
+                    opacity: 1;
+                    transform: translateY(0);
+                }
+            }
+
+            /* Header del panel */
+            .a11y-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 20px;
+                padding-bottom: 15px;
+                border-bottom: 2px solid #f1f5f9;
+            }
+
+            .a11y-title {
+                font-size: 18px;
+                font-weight: 600;
+                color: #1e293b;
+                margin: 0;
+            }
+
+            .a11y-close {
+                background: none;
+                border: none;
+                font-size: 24px;
+                cursor: pointer;
+                color: #64748b;
+                padding: 4px;
+                border-radius: 6px;
+                transition: background 0.2s;
+            }
+
+            .a11y-close:hover {
+                background: #f1f5f9;
+            }
+
+            /* Opciones */
+            .a11y-options {
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            /* Botones de opción */
+            .a11y-option {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                padding: 12px 16px;
+                background: #f8fafc;
+                border: 2px solid transparent;
+                border-radius: 10px;
+                cursor: pointer;
+                transition: all 0.2s ease;
+                color: #334155;
+                font-size: 14px;
+            }
+
+            .a11y-option:hover {
+                background: #f1f5f9;
+                border-color: #e2e8f0;
+            }
+
+            .a11y-option.active {
+                background: #e0e7ff;
+                border-color: ${CONFIG.colors.primary};
+                color: ${CONFIG.colors.primary};
+            }
+
+            .a11y-option-label {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                font-weight: 500;
+            }
+
+            .a11y-option-icon {
+                font-size: 18px;
+                min-width: 24px;
+                text-align: center;
+            }
+
+            .a11y-option-check {
+                color: ${CONFIG.colors.success};
+                font-size: 18px;
+                opacity: 0;
+                transition: opacity 0.2s;
+            }
+
+            .a11y-option.active .a11y-option-check {
+                opacity: 1;
+            }
+
+            /* Botón de reset */
+            .a11y-reset {
+                margin-top: 10px;
+                background: #fee2e2;
+                color: ${CONFIG.colors.danger};
+                border: 2px solid transparent;
+            }
+
+            .a11y-reset:hover {
+                background: #fecaca;
+                border-color: #fca5a5;
+            }
+
+            /* === CLASES DE ACCESIBILIDAD === */
+            
+            /* Tamaño de texto */
+            .a11y-text-large body,
+            .a11y-text-large .main-content,
+            .a11y-text-large .sidebar,
+            .a11y-text-large .card,
+            .a11y-text-large button,
+            .a11y-text-large input,
+            .a11y-text-large select {
+                font-size: 1em !important;
+            }
+
+            .a11y-text-xlarge body,
+            .a11y-text-xlarge .main-content,
+            .a11y-text-xlarge .sidebar,
+            .a11y-text-xlarge .card,
+            .a11y-text-xlarge button,
+            .a11y-text-xlarge input,
+            .a11y-text-xlarge select {
+                font-size: 1.1em !important;
+            }
+
+            .a11y-text-xxlarge body,
+            .a11y-text-xxlarge .main-content,
+            .a11y-text-xxlarge .sidebar,
+            .a11y-text-xxlarge .card,
+            .a11y-text-xxlarge button,
+            .a11y-text-xxlarge input,
+            .a11y-text-xxlarge select {
+                font-size: 1.2em !important;
+            }
+            .a11y-high-contrast .ggg{
+            color:black;
+            }
+            /* Alto contraste */
+            .a11y-high-contrast {
+                background: #ffffff !important;
+                
+            }
+
+            .a11y-high-contrast body {
+                
+                color: black !important;
+            }
+
+            .a11y-high-contrast
+            .a11y-high-contrast .card{
+            
+            }
+            .a11y-high-contrast .sidebar {
+                background: #7ac500 !important;
+                color: #ffffff !important;
+                !important;
+            }
+
+       
+
+            .a11y-high-contrast .text-gray-600,
+            .a11y-high-contrast .text-gray-800 {
+                color: black !important;
+            }
+
+            .a11y-high-contrast a {
+                color: #FFFFE0 !important;
+                
+            }
+
+            /* Modo oscuro */
+            .a11y-dark-mode {
+                filter: invert(1) hue-rotate(180deg) !important;
+            }
+
+            .a11y-dark-mode img,
+            .a11y-dark-mode svg,
+            .a11y-dark-mode video,
+            .a11y-dark-mode iframe {
+                filter: invert(1) hue-rotate(180deg) !important;
+            }
+
+            /* Resaltar enlaces */
+            .a11y-highlight-links a {
+                 !important;
+                padding: 2px 4px !important;
+                !important;
+                border-bottom: 3px solid red  !important;
+                font-weight: 600 !important;
+            }
+
+            /* Cursor grande */
+            .a11y-big-cursor * {
+/* Círculo con punto en medio - Como puntero láser */
+cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="none" stroke="%23000" stroke-width="2"/><circle cx="16" cy="16" r="4" fill="%23000"/></svg>') 16 16, auto !important;            }
+
+            /* Espaciado */
+            .a11y-spacing * {
+                letter-spacing: 0.08em !important;
+                line-height: 1.0 !important;
+            }
+
+            .a11y-spacing p,
+            .a11y-spacing li {
+                margin-bottom: 0.8em !important;
+            }
+
+            /* Screen reader only */
+            .sr-only {
+                position: absolute;
+                width: 1px;
+                height: 1px;
+                padding: 0;
+                margin: -1px;
+                overflow: hidden;
+                clip: rect(0, 0, 0, 0);
+                white-space: nowrap;
+                border: 0;
+            }
+
+            /* Responsive */
+            @media (max-width: 640px) {
+                .a11y-widget {
+                    bottom: 20px;
+                    right: 20px;
+                }
+                
+                .a11y-toggle-btn {
+                    width: 50px;
+                    height: 50px;
+                    font-size: 20px;
+                }
+                
+                .a11y-panel {
+                    width: calc(100vw - 40px);
+                    right: -10px;
+                }
+            }
+
+            @media (max-width: 480px) {
+                .a11y-widget {
+                    bottom: 10px;
+                    right: 10px;
+                }
+            }
+        `;
+        document.head.appendChild(styleSheet);
+
+        // Estado
+        const state = {
+            textSize: 0, // 0: normal, 1: large, 2: xlarge, 3: xxlarge
+            highContrast: false,
+            darkMode: false,
+            highlightLinks: false,
+            bigCursor: false,
+            spacing: false,
+            panelOpen: false
+        };
+
+        // Funciones de utilidad
+        const utils = {
+            saveState() {
+                try {
+                    localStorage.setItem(CONFIG.storageKey, JSON.stringify(state));
+                } catch (e) {
+                    console.warn('No se pudo guardar el estado:', e);
+                }
+            },
+
+            loadState() {
+                try {
+                    const saved = localStorage.getItem(CONFIG.storageKey);
+                    if (saved) {
+                        const parsed = JSON.parse(saved);
+                        Object.assign(state, parsed);
+                        this.applyState();
+                    }
+                } catch (e) {
+                    console.warn('No se pudo cargar el estado:', e);
+                }
+            },
+
+            applyState() {
+                // Aplicar tamaño de texto
+                this.updateTextSize(state.textSize, true);
+                
+                // Aplicar otras opciones
+                const options = [
+                    'highContrast',
+                    'darkMode', 
+                    'highlightLinks',
+                    'bigCursor',
+                    'spacing'
+                ];
+                
+                options.forEach(option => {
+                    this.toggleClass(option, state[option], true);
+                    this.updateButtonState(option, state[option]);
+                });
+            },
+
+            toggleOption(option) {
+                if (option === 'textSize') {
+                    const nextSize = (state.textSize + 1) % 4;
+                    this.updateTextSize(nextSize);
+                } else if (option === 'reset') {
+                    this.resetAll();
+                } else {
+                    const newValue = !state[option];
+                    state[option] = newValue;
+                    this.toggleClass(option, newValue);
+                    this.updateButtonState(option, newValue);
+                    this.saveState();
+                    this.announceChange(option, newValue);
+                }
+            },
+
+            updateTextSize(level, silent = false) {
+                // Remover clases anteriores
+                const textClasses = [
+                    'a11y-text-large',
+                    'a11y-text-xlarge', 
+                    'a11y-text-xxlarge'
+                ];
+                document.documentElement.classList.remove(...textClasses);
+                
+                // Aplicar nueva clase
+                state.textSize = level;
+                if (level === 1) {
+                    document.documentElement.classList.add('a11y-text-large');
+                } else if (level === 2) {
+                    document.documentElement.classList.add('a11y-text-xlarge');
+                } else if (level === 3) {
+                    document.documentElement.classList.add('a11y-text-xxlarge');
+                }
+                
+                // Actualizar UI
+                this.updateButtonState('textSize', level);
+                
+                if (!silent) {
+                    this.saveState();
+                    this.announceTextSize(level);
+                }
+            },
+
+            toggleClass(option, enabled, silent = false) {
+                const className = `a11y-${option.replace(/([A-Z])/g, '-$1').toLowerCase()}`;
+                
+                if (enabled) {
+                    document.documentElement.classList.add(className);
+                } else {
+                    document.documentElement.classList.remove(className);
+                }
+                
+                if (!silent) {
+                    state[option] = enabled;
+                    this.saveState();
+                }
+            },
+
+            updateButtonState(option, value) {
+                const button = document.querySelector(`[data-option="${option}"]`);
+                if (!button) return;
+                
+                if (option === 'textSize') {
+                    const label = button.querySelector('.a11y-option-text');
+                    const sizes = ['Normal', 'Grande', 'Muy grande', 'Extra grande'];
+                    if (label) {
+                        label.textContent = `Tamaño de texto: ${sizes[value]}`;
+                    }
+                    button.classList.toggle('active', value > 0);
+                    button.setAttribute('data-level', value);
+                } else {
+                    button.classList.toggle('active', value);
+                }
+            },
+
+            announceChange(option, isActive) {
+                const messages = {
+                    highContrast: isActive ? 'Alto contraste activado' : 'Alto contraste desactivado',
+                    darkMode: isActive ? 'Modo oscuro activado' : 'Modo oscuro desactivado',
+                    highlightLinks: isActive ? 'Enlaces resaltados' : 'Enlaces normales',
+                    bigCursor: isActive ? 'Cursor grande activado' : 'Cursor normal',
+                    spacing: isActive ? 'Espaciado mejorado' : 'Espaciado normal'
+                };
+                
+                if (messages[option]) {
+                    this.speak(messages[option]);
+                }
+            },
+
+            announceTextSize(level) {
+                const sizes = [
+                    'Tamaño de texto normal',
+                    'Tamaño de texto grande',
+                    'Tamaño de texto muy grande',
+                    'Tamaño de texto extra grande'
+                ];
+                this.speak(sizes[level]);
+            },
+
+            speak(text) {
+                // Para lectores de pantalla
+                const announcement = document.createElement('div');
+                announcement.setAttribute('aria-live', 'polite');
+                announcement.setAttribute('aria-atomic', 'true');
+                announcement.className = 'sr-only';
+                announcement.textContent = text;
+                document.body.appendChild(announcement);
+                
+                setTimeout(() => {
+                    document.body.removeChild(announcement);
+                }, 1000);
+            },
+
+            resetAll() {
+                // Restaurar estado por defecto
+                state.textSize = 0;
+                state.highContrast = false;
+                state.darkMode = false;
+                state.highlightLinks = false;
+                state.bigCursor = false;
+                state.spacing = false;
+                
+                // Remover todas las clases de accesibilidad
+                const classes = [
+                    'a11y-text-large',
+                    'a11y-text-xlarge',
+                    'a11y-text-xxlarge',
+                    'a11y-high-contrast',
+                    'a11y-dark-mode',
+                    'a11y-highlight-links',
+                    'a11y-big-cursor',
+                    'a11y-spacing'
+                ];
+                
+                document.documentElement.classList.remove(...classes);
+                
+                // Actualizar botones
+                const options = [
+                    'textSize',
+                    'highContrast',
+                    'darkMode',
+                    'highlightLinks',
+                    'bigCursor',
+                    'spacing'
+                ];
+                
+                options.forEach(option => {
+                    this.updateButtonState(option, state[option]);
+                });
+                
+                this.saveState();
+                this.speak('Todas las opciones han sido restablecidas');
+            }
+        };
+
+        // Crear el widget
+        function createWidget() {
+            // Verificar si ya existe
+            if (document.querySelector('.a11y-widget')) {
+                return;
+            }
+
+            // Crear contenedor principal
+            const widget = document.createElement('div');
+            widget.className = 'a11y-widget';
+            
+            // Crear botón toggle
+            const toggleBtn = document.createElement('button');
+            toggleBtn.className = 'a11y-toggle-btn';
+            toggleBtn.innerHTML = 'A';
+            toggleBtn.setAttribute('aria-label', 'Abrir panel de accesibilidad');
+            toggleBtn.setAttribute('aria-expanded', 'false');
+            toggleBtn.setAttribute('title', 'Accesibilidad');
+            
+            // Crear panel
+            const panel = document.createElement('div');
+            panel.className = 'a11y-panel';
+            panel.setAttribute('role', 'dialog');
+            panel.setAttribute('aria-label', 'Opciones de accesibilidad');
+            panel.setAttribute('aria-modal', 'true');
+            
+            // Contenido del panel
+            panel.innerHTML = `
+                <div class="a11y-header">
+                    <h2 class="a11y-title">Opciones de Accesibilidad</h2>
+                    <button class="a11y-close" aria-label="Cerrar panel">×</button>
+                </div>
+                <div class="a11y-options">
+                    <button class="a11y-option" data-option="textSize" data-level="0">
+                        <span class="a11y-option-label">
+                            <span class="a11y-option-icon">🔍</span>
+                            <span class="a11y-option-text">Tamaño de texto: Normal</span>
+                        </span>
+                        <span class="a11y-option-check">✓</span>
+                    </button>
+                    
+                    <button class="a11y-option" data-option="highContrast">
+                        <span class="a11y-option-label">
+                            <span class="a11y-option-icon">◐</span>
+                            <span>Alto contraste</span>
+                        </span>
+                        <span class="a11y-option-check">✓</span>
+                    </button>
+                    
+                    <button class="a11y-option" data-option="darkMode">
+                        <span class="a11y-option-label">
+                            <span class="a11y-option-icon">🌙</span>
+                            <span>Modo oscuro</span>
+                        </span>
+                        <span class="a11y-option-check">✓</span>
+                    </button>
+                    
+                    <button class="a11y-option" data-option="highlightLinks">
+                        <span class="a11y-option-label">
+                            <span class="a11y-option-icon">🔗</span>
+                            <span>Resaltar enlaces</span>
+                        </span>
+                        <span class="a11y-option-check">✓</span>
+                    </button>
+                    
+                    <button class="a11y-option" data-option="bigCursor">
+                        <span class="a11y-option-label">
+                            <span class="a11y-option-icon">👆</span>
+                            <span>Cursor grande</span>
+                        </span>
+                        <span class="a11y-option-check">✓</span>
+                    </button>
+                    
+                    <button class="a11y-option" data-option="spacing">
+                        <span class="a11y-option-label">
+                            <span class="a11y-option-icon">↔️</span>
+                            <span>Mejor espaciado</span>
+                        </span>
+                        <span class="a11y-option-check">✓</span>
+                    </button>
+                    
+                    <button class="a11y-option a11y-reset" data-option="reset">
+                        <span class="a11y-option-label">
+                            <span class="a11y-option-icon">↺</span>
+                            <span>Restablecer todo</span>
+                        </span>
+                    </button>
+                </div>
+            `;
+            
+            // Agregar al DOM
+            widget.appendChild(panel);
+            widget.appendChild(toggleBtn);
+            document.body.appendChild(widget);
+            
+            // Event Listeners
+            toggleBtn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                state.panelOpen = !state.panelOpen;
+                panel.classList.toggle('active', state.panelOpen);
+                toggleBtn.setAttribute('aria-expanded', state.panelOpen);
+                
+                if (state.panelOpen) {
+                    // Enfocar el primer botón del panel
+                    const firstBtn = panel.querySelector('.a11y-option');
+                    if (firstBtn) firstBtn.focus();
+                }
+            });
+            
+            panel.querySelector('.a11y-close').addEventListener('click', function() {
+                state.panelOpen = false;
+                panel.classList.remove('active');
+                toggleBtn.setAttribute('aria-expanded', 'false');
+                toggleBtn.focus();
+            });
+            
+            // Clic en opciones
+            panel.addEventListener('click', function(e) {
+                const optionBtn = e.target.closest('.a11y-option');
+                if (optionBtn) {
+                    const option = optionBtn.dataset.option;
+                    utils.toggleOption(option);
+                }
+            });
+            
+            // Cerrar al hacer clic fuera
+            document.addEventListener('click', function(e) {
+                if (!widget.contains(e.target) && state.panelOpen) {
+                    state.panelOpen = false;
+                    panel.classList.remove('active');
+                    toggleBtn.setAttribute('aria-expanded', 'false');
+                }
+            });
+            
+            // Cerrar con Escape
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape' && state.panelOpen) {
+                    state.panelOpen = false;
+                    panel.classList.remove('active');
+                    toggleBtn.setAttribute('aria-expanded', 'false');
+                    toggleBtn.focus();
+                }
+            });
+            
+            // Navegación por teclado en el panel
+            panel.addEventListener('keydown', function(e) {
+                if (e.key === 'Tab') {
+                    const focusable = panel.querySelectorAll('button');
+                    const first = focusable[0];
+                    const last = focusable[focusable.length - 1];
+                    
+                    if (e.shiftKey && document.activeElement === first) {
+                        e.preventDefault();
+                        last.focus();
+                    } else if (!e.shiftKey && document.activeElement === last) {
+                        e.preventDefault();
+                        first.focus();
+                    }
+                }
+            });
+            
+            return { widget, toggleBtn, panel };
+        }
+
+        // Inicializar
+        function initAccessibility() {
+            // Esperar a que cargue Tailwind
+            setTimeout(() => {
+                createWidget();
+                utils.loadState();
+                
+                // Exponer API global
+                window.Accessibility = {
+                    toggle: function(option) {
+                        utils.toggleOption(option);
+                    },
+                    reset: function() {
+                        utils.resetAll();
+                    },
+                    getState: function() {
+                        return { ...state };
+                    },
+                    openPanel: function() {
+                        const panel = document.querySelector('.a11y-panel');
+                        const toggleBtn = document.querySelector('.a11y-toggle-btn');
+                        if (panel && toggleBtn) {
+                            state.panelOpen = true;
+                            panel.classList.add('active');
+                            toggleBtn.setAttribute('aria-expanded', 'true');
+                        }
+                    },
+                    closePanel: function() {
+                        const panel = document.querySelector('.a11y-panel');
+                        const toggleBtn = document.querySelector('.a11y-toggle-btn');
+                        if (panel && toggleBtn) {
+                            state.panelOpen = false;
+                            panel.classList.remove('active');
+                            toggleBtn.setAttribute('aria-expanded', 'false');
+                        }
+                    }
+                };
+                
+                console.log('✅ Widget de accesibilidad inicializado');
+            }, 100);
+        }
+
+        // Inicializar cuando el DOM esté listo
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initAccessibility);
+        } else {
+            initAccessibility();
+        }
+
+    })();
+    </script>
+</body>
+</html>

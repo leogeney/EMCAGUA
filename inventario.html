@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventario - EMCAGUA APC</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
+        * { font-family: 'Poppins', sans-serif; }
+        .bg-primary { background-color: #479d22; }
+        .text-primary { color: #479d22; }
+        .border-primary { border-color: #479d22; }
+        .hover-primary:hover { background-color: #3a8019; }
+        
+        /* Estados de stock */
+        .stock-bajo { background-color: #fef2f2; border-left: 4px solid #dc2626; }
+        .stock-medio { background-color: #fffbeb; border-left: 4px solid #d97706; }
+        .stock-optimo { background-color: #f0fdf4; border-left: 4px solid #16a34a; }
+        
+        /* Animaciones */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    
+    <!-- Sidebar -->
+    <div class="fixed top-0 left-0 h-full w-64 bg-primary text-white shadow-2xl z-30">
+        <div class="p-6">
+            <div class="flex items-center">
+                <img src="logo.png" alt="" width="50px">
+                <div>
+                    <h1 class="text-xl font-bold">EMCAGUA APC</h1>
+                    <p class="text-green-100 text-sm">Sistema de Inventario</p>
+                </div>
+            </div>
+            <nav class="space-y-2 mt-4">
+                <a href="dashboard-admin.html" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-white/10 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
+                    </svg>
+                    <span>Dashboard</span>
+                </a>
+                
+                
+                
+                <a href="inventario.html" class="flex items-center space-x-3 p-3 rounded-lg bg-white/20 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+                    </svg>
+                    <span>Inventario</span>
+                </a>
+            </nav>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="ml-64 p-8">
+        <!-- Header -->
+        <div class="flex justify-between items-center mb-8">
+            <div>
+                <h2 class="text-3xl font-bold text-gray-800">Gestión de Inventario</h2>
+                <p class="text-gray-600">Control de materiales y suministros</p>
+            </div>
+            <div class="flex space-x-4">
+                <button onclick="generarReporteInventario()" class="bg-blue-500 hover:bg-blue-600 text-white px-6 py-3 rounded-xl shadow-lg transition flex items-center space-x-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                    <span>Generar Reporte</span>
+                </button>
+                <button onclick="mostrarModalNuevoProducto()" 
+                    class="bg-primary hover-primary text-white px-6 py-3 rounded-xl shadow-lg transition transform hover:scale-105 flex items-center space-x-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                    </svg>
+                    <span>Nuevo Producto</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <div class="bg-white rounded-xl shadow-lg p-6 border-l-4 border-primary">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-600 text-sm">Total Productos</p>
+                        <p class="text-3xl font-bold text-gray-800" id="total-productos">0</p>
+                    </div>
+                    <div class="bg-primary/10 p-3 rounded-lg">
+                        <svg class="w-8 h-8 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-lg p-6 border-l-4 border-green-500">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-600 text-sm">Stock Óptimo</p>
+                        <p class="text-3xl font-bold text-gray-800" id="stock-optimo">0</p>
+                    </div>
+                    <div class="bg-green-100 p-3 rounded-lg">
+                        <svg class="w-8 h-8 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-lg p-6 border-l-4 border-yellow-500">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-600 text-sm">Stock Bajo</p>
+                        <p class="text-3xl font-bold text-gray-800" id="stock-bajo">0</p>
+                    </div>
+                    <div class="bg-yellow-100 p-3 rounded-lg">
+                        <svg class="w-8 h-8 text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-lg p-6 border-l-4 border-red-500">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-600 text-sm">Sin Stock</p>
+                        <p class="text-3xl font-bold text-gray-800" id="sin-stock">0</p>
+                    </div>
+                    <div class="bg-red-100 p-3 rounded-lg">
+                        <svg class="w-8 h-8 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Alertas de Stock -->
+        <div id="alertas-stock" class="hidden bg-red-50 border-l-4 border-red-500 p-4 mb-6 rounded">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center">
+                    <svg class="w-5 h-5 text-red-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                    </svg>
+                    <p class="text-red-700" id="mensaje-alerta"></p>
+                </div>
+                <button onclick="cerrarAlertaStock()" class="text-red-500 hover:text-red-700">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Filtros y Búsqueda -->
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
+            <div class="flex flex-wrap gap-4 items-center">
+                <div class="flex-1 min-w-[300px]">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Buscar producto:</label>
+                    <input type="text" id="buscar-producto" placeholder="Nombre, código o categoría..."
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
+                        oninput="filtrarProductos()">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Filtrar por categoría:</label>
+                    <select id="filtro-categoria" onchange="filtrarProductos()" 
+                        class="border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary">
+                        <option value="todas">Todas las categorías</option>
+                        <option value="Tuberías">Tuberías</option>
+                        <option value="Válvulas">Válvulas</option>
+                        <option value="Accesorios">Accesorios</option>
+                        <option value="Herramientas">Herramientas</option>
+                        <option value="Químicos">Químicos</option>
+                        <option value="Equipos">Equipos</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Filtrar por stock:</label>
+                    <select id="filtro-stock" onchange="filtrarProductos()" 
+                        class="border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary">
+                        <option value="todos">Todos</option>
+                        <option value="bajo">Stock Bajo</option>
+                        <option value="medio">Stock Medio</option>
+                        <option value="optimo">Stock Óptimo</option>
+                        <option value="agotado">Sin Stock</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Gráficos de Inventario -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+            <!-- Distribución por Categoría -->
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <h3 class="text-xl font-bold text-gray-800 mb-4">Distribución por Categoría</h3>
+                <div class="chart-container" style="height: 300px;">
+                    <canvas id="categoriasChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Estado de Stock -->
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <h3 class="text-xl font-bold text-gray-800 mb-4">Estado del Stock</h3>
+                <div class="chart-container" style="height: 300px;">
+                    <canvas id="stockChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabla de Inventario -->
+        <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+            <div class="p-6 border-b border-gray-200">
+                <h3 class="text-xl font-semibold text-gray-800">Lista de Productos</h3>
+                <p class="text-gray-600 text-sm mt-1">Los productos se resaltan según su nivel de stock</p>
+            </div>
+            
+            <div id="loading" class="p-8 text-center">
+                <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+                <p class="mt-4 text-gray-600">Cargando inventario...</p>
+            </div>
+
+            <div id="error-container" class="hidden p-6 bg-red-50 border-l-4 border-red-500">
+                <p class="text-red-700" id="error-message"></p>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="min-w-full" id="inventario-table">
+                    <thead class="bg-primary text-white">
+                        <tr>
+                            <th class="px-6 py-4 text-left text-sm font-semibold">Código</th>
+                            <th class="px-6 py-4 text-left text-sm font-semibold">Producto</th>
+                            <th class="px-6 py-4 text-left text-sm font-semibold">Categoría</th>
+                            <th class="px-6 py-4 text-left text-sm font-semibold">Stock Actual</th>
+                            <th class="px-6 py-4 text-left text-sm font-semibold">Stock Mínimo</th>
+                            <th class="px-6 py-4 text-left text-sm font-semibold">Precio Unitario</th>
+                            <th class="px-6 py-4 text-left text-sm font-semibold">Valor Total</th>
+                            <th class="px-6 py-4 text-left text-sm font-semibold">Estado</th>
+                            <th class="px-6 py-4 text-left text-sm font-semibold">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="inventario-tbody" class="divide-y divide-gray-200">
+                        <!-- Los datos se cargarán aquí -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Nuevo Producto -->
+    <div id="modal-nuevo-producto" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+        <div class="bg-white rounded-xl p-6 max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold text-gray-800" id="modal-titulo">Agregar Nuevo Producto</h3>
+                <button onclick="cerrarModal()" class="text-gray-500 hover:text-gray-700">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <form id="form-nuevo-producto" class="space-y-4">
+                <input type="hidden" id="producto-id">
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Código del Producto *
+                        </label>
+                        <input type="text" id="codigo" name="codigo" required
+                            class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                            placeholder="Ej: PROD-001">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Nombre del Producto *
+                        </label>
+                        <input type="text" id="nombre" name="nombre" required
+                            class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                            placeholder="Ej: Tubería PVC 1/2''">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Categoría *
+                        </label>
+                        <select id="categoria" name="categoria" required
+                            class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                            <option value="">Seleccione una categoría</option>
+                            <option value="Tuberías">Tuberías</option>
+                            <option value="Válvulas">Válvulas</option>
+                            <option value="Accesorios">Accesorios</option>
+                            <option value="Herramientas">Herramientas</option>
+                            <option value="Químicos">Químicos</option>
+                            <option value="Equipos">Equipos</option>
+                            <option value="Otros">Otros</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Unidad de Medida *
+                        </label>
+                        <select id="unidad_medida" name="unidad_medida" required
+                            class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                            <option value="">Seleccione unidad</option>
+                            <option value="Unidad">Unidad</option>
+                            <option value="Metro">Metro</option>
+                            <option value="Kilogramo">Kilogramo</option>
+                            <option value="Litro">Litro</option>
+                            <option value="Caja">Caja</option>
+                            <option value="Paquete">Paquete</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Stock Actual *
+                        </label>
+                        <input type="number" id="stock_actual" name="stock_actual" required min="0"
+                            class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                            placeholder="0">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Stock Mínimo *
+                        </label>
+                        <input type="number" id="stock_minimo" name="stock_minimo" required min="0"
+                            class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                            placeholder="0">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Precio Unitario ($) *
+                        </label>
+                        <input type="number" id="precio_unitario" name="precio_unitario" required min="0" step="0.01"
+                            class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                            placeholder="0.00">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Descripción
+                    </label>
+                    <textarea id="descripcion" name="descripcion" rows="3"
+                        class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 resize-none"
+                        placeholder="Descripción detallada del producto..."></textarea>
+                </div>
+
+                <div class="flex space-x-4 pt-4 border-t border-gray-200">
+                    <button type="submit" id="btn-guardar-producto"
+                        class="flex-1 bg-primary hover:bg-green-700 text-white py-3 px-6 rounded-lg font-semibold transition">
+                        Guardar Producto
+                    </button>
+                    <button type="button" onclick="cerrarModal()"
+                        class="flex-1 bg-gray-500 hover:bg-gray-600 text-white py-3 px-6 rounded-lg font-semibold transition">
+                        Cancelar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Movimiento de Stock -->
+    <div id="modal-movimiento" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+        <div class="bg-white rounded-xl p-6 max-w-md w-full mx-4">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold text-gray-800" id="movimiento-titulo">Movimiento de Stock</h3>
+                <button onclick="cerrarModalMovimiento()" class="text-gray-500 hover:text-gray-700">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <form id="form-movimiento" class="space-y-4">
+                <input type="hidden" id="movimiento-producto-id">
+                <input type="hidden" id="movimiento-tipo">
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Producto
+                    </label>
+                    <div id="info-producto" class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg bg-gray-50">
+                        <span class="text-gray-500">Seleccione un producto</span>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Cantidad *
+                    </label>
+                    <input type="number" id="cantidad" name="cantidad" required min="1"
+                        class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                        placeholder="0">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Observaciones
+                    </label>
+                    <textarea id="observaciones" name="observaciones" rows="3"
+                        class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 resize-none"
+                        placeholder="Motivo del movimiento..."></textarea>
+                </div>
+
+                <div class="flex space-x-4 pt-4 border-t border-gray-200">
+                    <button type="submit" id="btn-procesar-movimiento"
+                        class="flex-1 bg-primary hover:bg-green-700 text-white py-3 px-6 rounded-lg font-semibold transition">
+                        Procesar Movimiento
+                    </button>
+                    <button type="button" onclick="cerrarModalMovimiento()"
+                        class="flex-1 bg-gray-500 hover:bg-gray-600 text-white py-3 px-6 rounded-lg font-semibold transition">
+                        Cancelar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+        <div class="bg-white rounded-lg p-6 flex items-center space-x-4">
+            <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+            <span class="text-gray-700" id="loading-text">Procesando...</span>
+        </div>
+    </div>
+
+    <script>
+        // Configuración de Supabase
+        const SUPABASE_URL = "https://jgrjgrpywtaeotuzqbsa.supabase.co";
+        const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpncmpncnB5d3RhZW90dXpxYnNhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQzMTg4ODIsImV4cCI6MjA3OTg5NDg4Mn0.VN0U5ul6_LgyjS_oKzuMHrHfGF_i82NDXcM3y_gzX-g";
+
+        // Inicializar Supabase
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        // Variables globales
+        let todosProductos = [];
+        let productosFiltrados = [];
+        let categoriasChart, stockChart;
+
+        // Inicializar la página
+        document.addEventListener('DOMContentLoaded', function() {
+            cargarInventario();
+        });
+
+        // Función para cargar el inventario
+        async function cargarInventario() {
+            const loading = document.getElementById('loading');
+            const errorContainer = document.getElementById('error-container');
+            
+            loading.classList.remove('hidden');
+            errorContainer.classList.add('hidden');
+
+            try {
+                // Obtener productos del inventario
+                const { data: productos, error } = await supabase
+                    .from('inventario')
+                    .select('*')
+                    .order('created_at', { ascending: false });
+
+                if (error) throw error;
+
+                if (!productos || productos.length === 0) {
+                    mostrarInventarioVacio();
+                    return;
+                }
+
+                // Procesar datos de productos
+                todosProductos = productos.map(producto => {
+                    const valorTotal = (producto.stock_actual || 0) * (producto.precio_unitario || 0);
+                    const estadoStock = calcularEstadoStock(producto.stock_actual, producto.stock_minimo);
+                    
+                    return {
+                        ...producto,
+                        valor_total: valorTotal,
+                        estado_stock: estadoStock.estado,
+                        estado_clase: estadoStock.clase,
+                        estado_color: estadoStock.color,
+                        estado_texto: estadoStock.texto
+                    };
+                });
+
+                productosFiltrados = [...todosProductos];
+                
+                // Actualizar estadísticas
+                actualizarEstadisticas();
+                
+                // Mostrar productos
+                mostrarProductos();
+                
+                // Inicializar gráficos
+                inicializarGraficos();
+
+            } catch (err) {
+                console.error('Error cargando inventario:', err);
+                loading.classList.add('hidden');
+                errorContainer.classList.remove('hidden');
+                document.getElementById('error-message').textContent = '❌ Error al cargar inventario: ' + err.message;
+            }
+        }
+
+        // Función para calcular el estado del stock
+        function calcularEstadoStock(stockActual, stockMinimo) {
+            if (stockActual === 0) {
+                return {
+                    estado: 'agotado',
+                    clase: 'stock-bajo',
+                    color: 'bg-red-100 text-red-800',
+                    texto: 'Sin Stock'
+                };
+            } else if (stockActual <= stockMinimo) {
+                return {
+                    estado: 'bajo',
+                    clase: 'stock-bajo',
+                    color: 'bg-red-100 text-red-800',
+                    texto: 'Stock Bajo'
+                };
+            } else if (stockActual <= stockMinimo * 2) {
+                return {
+                    estado: 'medio',
+                    clase: 'stock-medio',
+                    color: 'bg-yellow-100 text-yellow-800',
+                    texto: 'Stock Medio'
+                };
+            } else {
+                return {
+                    estado: 'optimo',
+                    clase: 'stock-optimo',
+                    color: 'bg-green-100 text-green-800',
+                    texto: 'Stock Óptimo'
+                };
+            }
+        }
+
+        // Función para mostrar productos en la tabla
+        function mostrarProductos() {
+            const tbody = document.getElementById('inventario-tbody');
+            const loading = document.getElementById('loading');
+            
+            loading.classList.add('hidden');
+
+            if (productosFiltrados.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="9" class="px-6 py-12 text-center">
+                            <div class="text-gray-500">
+                                <svg class="w-16 h-16 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+                                </svg>
+                                <p class="text-lg font-semibold">No hay productos en el inventario</p>
+                                <p class="text-sm mt-2">Agrega productos usando el botón "Nuevo Producto"</p>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = productosFiltrados.map((producto, index) => {
+                return `
+                    <tr class="${producto.estado_clase} fade-in">
+                        <td class="px-6 py-4 text-sm font-semibold text-gray-900">${producto.codigo}</td>
+                        <td class="px-6 py-4">
+                            <div class="text-sm font-medium text-gray-900">${producto.nombre}</div>
+                            <div class="text-sm text-gray-500">${producto.descripcion || 'Sin descripción'}</div>
+                        </td>
+                        <td class="px-6 py-4 text-sm text-gray-700">${producto.categoria}</td>
+                        <td class="px-6 py-4 text-sm font-semibold text-gray-900">${producto.stock_actual} ${producto.unidad_medida}</td>
+                        <td class="px-6 py-4 text-sm text-gray-700">${producto.stock_minimo} ${producto.unidad_medida}</td>
+                        <td class                        <td class="px-6 py-4 text-sm font-semibold text-gray-900">
+                            $${producto.precio_unitario?.toFixed(2) || '0.00'}
+                        </td>
+                        <td class="px-6 py-4 text-sm font-semibold text-gray-900">
+                            $${producto.valor_total?.toFixed(2) || '0.00'}
+                        </td>
+                        <td class="px-6 py-4">
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${producto.estado_color}">
+                                ${producto.estado_texto}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 text-sm font-medium">
+                            <div class="flex space-x-2">
+                                <button onclick="mostrarModalEditarProducto('${producto.id}')" 
+                                    class="text-blue-600 hover:text-blue-900 transition">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                                    </svg>
+                                </button>
+                                <button onclick="mostrarModalMovimiento('${producto.id}', 'entrada')" 
+                                    class="text-green-600 hover:text-green-900 transition">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                                    </svg>
+                                </button>
+                                <button onclick="mostrarModalMovimiento('${producto.id}', 'salida')" 
+                                    class="text-orange-600 hover:text-orange-900 transition">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 12H6"></path>
+                                    </svg>
+                                </button>
+                                <button onclick="eliminarProducto('${producto.id}')" 
+                                    class="text-red-600 hover:text-red-900 transition">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                    </svg>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // Función para mostrar inventario vacío
+        function mostrarInventarioVacio() {
+            const tbody = document.getElementById('inventario-tbody');
+            const loading = document.getElementById('loading');
+            
+            loading.classList.add('hidden');
+            
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="9" class="px-6 py-12 text-center">
+                        <div class="text-gray-500">
+                            <svg class="w-16 h-16 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+                            </svg>
+                            <p class="text-lg font-semibold">No hay productos en el inventario</p>
+                            <p class="text-sm mt-2">Agrega productos usando el botón "Nuevo Producto"</p>
+                        </div>
+                    </td>
+                </tr>
+            `;
+        }
+
+        // Función para actualizar estadísticas
+        function actualizarEstadisticas() {
+            const totalProductos = todosProductos.length;
+            const stockOptimo = todosProductos.filter(p => p.estado_stock === 'optimo').length;
+            const stockBajo = todosProductos.filter(p => p.estado_stock === 'bajo').length;
+            const sinStock = todosProductos.filter(p => p.estado_stock === 'agotado').length;
+
+            document.getElementById('total-productos').textContent = totalProductos;
+            document.getElementById('stock-optimo').textContent = stockOptimo;
+            document.getElementById('stock-bajo').textContent = stockBajo;
+            document.getElementById('sin-stock').textContent = sinStock;
+
+            // Mostrar alerta si hay stock bajo o agotado
+            const productosConProblemas = stockBajo + sinStock;
+            if (productosConProblemas > 0) {
+                mostrarAlertaStock(productosConProblemas);
+            }
+        }
+
+        // Función para mostrar alerta de stock
+        function mostrarAlertaStock(cantidad) {
+            const alerta = document.getElementById('alertas-stock');
+            const mensaje = document.getElementById('mensaje-alerta');
+            
+            alerta.classList.remove('hidden');
+            mensaje.textContent = `⚠️ Hay ${cantidad} producto(s) con stock bajo o agotado que requieren atención.`;
+        }
+
+        // Función para cerrar alerta de stock
+        function cerrarAlertaStock() {
+            document.getElementById('alertas-stock').classList.add('hidden');
+        }
+
+        // Función para inicializar gráficos
+        function inicializarGraficos() {
+            // Destruir gráficos existentes si los hay
+            if (categoriasChart) categoriasChart.destroy();
+            if (stockChart) stockChart.destroy();
+
+            // Gráfico de distribución por categoría
+            const categoriasCtx = document.getElementById('categoriasChart').getContext('2d');
+            const categoriasData = agruparPorCategoria();
+
+            categoriasChart = new Chart(categoriasCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: categoriasData.labels,
+                    datasets: [{
+                        data: categoriasData.values,
+                        backgroundColor: [
+                            '#479d22', '#3b82f6', '#f59e0b', '#ef4444', 
+                            '#8b5cf6', '#06b6d4', '#84cc16'
+                        ],
+                        borderWidth: 2,
+                        borderColor: '#fff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 20,
+                                usePointStyle: true
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Gráfico de estado de stock
+            const stockCtx = document.getElementById('stockChart').getContext('2d');
+            const stockData = agruparPorEstadoStock();
+
+            stockChart = new Chart(stockCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Óptimo', 'Medio', 'Bajo', 'Agotado'],
+                    datasets: [{
+                        label: 'Cantidad de Productos',
+                        data: [
+                            stockData.optimo,
+                            stockData.medio,
+                            stockData.bajo,
+                            stockData.agotado
+                        ],
+                        backgroundColor: [
+                            '#16a34a',
+                            '#d97706',
+                            '#dc2626',
+                            '#6b7280'
+                        ],
+                        borderWidth: 0,
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Función para agrupar productos por categoría
+        function agruparPorCategoria() {
+            const categorias = {};
+            
+            todosProductos.forEach(producto => {
+                if (categorias[producto.categoria]) {
+                    categorias[producto.categoria]++;
+                } else {
+                    categorias[producto.categoria] = 1;
+                }
+            });
+
+            return {
+                labels: Object.keys(categorias),
+                values: Object.values(categorias)
+            };
+        }
+
+        // Función para agrupar por estado de stock
+        function agruparPorEstadoStock() {
+            return {
+                optimo: todosProductos.filter(p => p.estado_stock === 'optimo').length,
+                medio: todosProductos.filter(p => p.estado_stock === 'medio').length,
+                bajo: todosProductos.filter(p => p.estado_stock === 'bajo').length,
+                agotado: todosProductos.filter(p => p.estado_stock === 'agotado').length
+            };
+        }
+
+        // Función para filtrar productos
+        function filtrarProductos() {
+            const busqueda = document.getElementById('buscar-producto').value.toLowerCase();
+            const categoria = document.getElementById('filtro-categoria').value;
+            const stock = document.getElementById('filtro-stock').value;
+
+            productosFiltrados = todosProductos.filter(producto => {
+                const coincideBusqueda = 
+                    producto.codigo.toLowerCase().includes(busqueda) ||
+                    producto.nombre.toLowerCase().includes(busqueda) ||
+                    (producto.descripcion && producto.descripcion.toLowerCase().includes(busqueda)) ||
+                    producto.categoria.toLowerCase().includes(busqueda);
+
+                const coincideCategoria = categoria === 'todas' || producto.categoria === categoria;
+                const coincideStock = stock === 'todos' || producto.estado_stock === stock;
+
+                return coincideBusqueda && coincideCategoria && coincideStock;
+            });
+
+            mostrarProductos();
+        }
+
+        // Funciones del modal de productos
+        function mostrarModalNuevoProducto() {
+            document.getElementById('modal-nuevo-producto').classList.remove('hidden');
+            document.getElementById('modal-titulo').textContent = 'Agregar Nuevo Producto';
+            document.getElementById('producto-id').value = '';
+            document.getElementById('form-nuevo-producto').reset();
+        }
+
+        function mostrarModalEditarProducto(id) {
+            const producto = todosProductos.find(p => p.id === id);
+            if (!producto) return;
+
+            document.getElementById('modal-nuevo-producto').classList.remove('hidden');
+            document.getElementById('modal-titulo').textContent = 'Editar Producto';
+            
+            // Llenar formulario con datos del producto
+            document.getElementById('producto-id').value = producto.id;
+            document.getElementById('codigo').value = producto.codigo;
+            document.getElementById('nombre').value = producto.nombre;
+            document.getElementById('categoria').value = producto.categoria;
+            document.getElementById('unidad_medida').value = producto.unidad_medida;
+            document.getElementById('stock_actual').value = producto.stock_actual;
+            document.getElementById('stock_minimo').value = producto.stock_minimo;
+            document.getElementById('precio_unitario').value = producto.precio_unitario;
+            document.getElementById('descripcion').value = producto.descripcion || '';
+        }
+
+        function cerrarModal() {
+            document.getElementById('modal-nuevo-producto').classList.add('hidden');
+        }
+
+        // Funciones del modal de movimiento de stock
+        function mostrarModalMovimiento(id, tipo) {
+            const producto = todosProductos.find(p => p.id === id);
+            if (!producto) return;
+
+            document.getElementById('modal-movimiento').classList.remove('hidden');
+            document.getElementById('movimiento-producto-id').value = id;
+            document.getElementById('movimiento-tipo').value = tipo;
+            
+            const titulo = tipo === 'entrada' ? 'Entrada de Stock' : 'Salida de Stock';
+            document.getElementById('movimiento-titulo').textContent = titulo;
+            document.getElementById('info-producto').innerHTML = `
+                <strong>${producto.nombre}</strong><br>
+                <span class="text-sm">Stock actual: ${producto.stock_actual} ${producto.unidad_medida}</span>
+            `;
+            
+            document.getElementById('form-movimiento').reset();
+        }
+
+        function cerrarModalMovimiento() {
+            document.getElementById('modal-movimiento').classList.add('hidden');
+        }
+
+        // Función para guardar producto (crear o actualizar)
+        document.getElementById('form-nuevo-producto').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const id = document.getElementById('producto-id').value;
+            const esEdicion = !!id;
+            
+            const productoData = {
+                codigo: document.getElementById('codigo').value,
+                nombre: document.getElementById('nombre').value,
+                categoria: document.getElementById('categoria').value,
+                unidad_medida: document.getElementById('unidad_medida').value,
+                stock_actual: parseInt(document.getElementById('stock_actual').value),
+                stock_minimo: parseInt(document.getElementById('stock_minimo').value),
+                precio_unitario: parseFloat(document.getElementById('precio_unitario').value),
+                descripcion: document.getElementById('descripcion').value
+            };
+
+            mostrarLoading('Guardando producto...');
+
+            try {
+                let error;
+                
+                if (esEdicion) {
+                    // Actualizar producto existente
+                    const { data, error: updateError } = await supabase
+                        .from('inventario')
+                        .update(productoData)
+                        .eq('id', id);
+                    error = updateError;
+                } else {
+                    // Crear nuevo producto
+                    const { data, error: insertError } = await supabase
+                        .from('inventario')
+                        .insert([productoData]);
+                    error = insertError;
+                }
+
+                if (error) throw error;
+
+                cerrarModal();
+                ocultarLoading();
+                cargarInventario();
+                
+                mostrarMensajeExito(esEdicion ? 'Producto actualizado correctamente' : 'Producto creado correctamente');
+                
+            } catch (err) {
+                console.error('Error guardando producto:', err);
+                ocultarLoading();
+                alert('❌ Error al guardar producto: ' + err.message);
+            }
+        });
+
+        // Función para procesar movimiento de stock
+        document.getElementById('form-movimiento').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const productoId = document.getElementById('movimiento-producto-id').value;
+            const tipo = document.getElementById('movimiento-tipo').value;
+            const cantidad = parseInt(document.getElementById('cantidad').value);
+            const observaciones = document.getElementById('observaciones').value;
+
+            if (cantidad <= 0) {
+                alert('La cantidad debe ser mayor a 0');
+                return;
+            }
+
+            mostrarLoading('Procesando movimiento...');
+
+            try {
+                // Obtener producto actual
+                const { data: producto, error: fetchError } = await supabase
+                    .from('inventario')
+                    .select('*')
+                    .eq('id', productoId)
+                    .single();
+
+                if (fetchError) throw fetchError;
+
+                let nuevoStock;
+                if (tipo === 'entrada') {
+                    nuevoStock = producto.stock_actual + cantidad;
+                } else {
+                    if (producto.stock_actual < cantidad) {
+                        throw new Error('Stock insuficiente para realizar la salida');
+                    }
+                    nuevoStock = producto.stock_actual - cantidad;
+                }
+
+                // Actualizar stock del producto
+                const { error: updateError } = await supabase
+                    .from('inventario')
+                    .update({ stock_actual: nuevoStock })
+                    .eq('id', productoId);
+
+                if (updateError) throw updateError;
+
+                // Registrar movimiento en el historial
+                const movimientoData = {
+                    producto_id: productoId,
+                    tipo: tipo,
+                    cantidad: cantidad,
+                    stock_anterior: producto.stock_actual,
+                    stock_nuevo: nuevoStock,
+                    observaciones: observaciones,
+                    usuario_id: 'admin' // En una app real, obtener del usuario autenticado
+                };
+
+                const { error: movimientoError } = await supabase
+                    .from('movimientos_inventario')
+                    .insert([movimientoData]);
+
+                if (movimientoError) throw movimientoError;
+
+                cerrarModalMovimiento();
+                ocultarLoading();
+                cargarInventario();
+                
+                mostrarMensajeExito(`Movimiento de ${tipo} procesado correctamente`);
+                
+            } catch (err) {
+                console.error('Error procesando movimiento:', err);
+                ocultarLoading();
+                alert('❌ Error al procesar movimiento: ' + err.message);
+            }
+        });
+
+        // Función para eliminar producto
+        async function eliminarProducto(id) {
+            if (!confirm('¿Estás seguro de que deseas eliminar este producto? Esta acción no se puede deshacer.')) {
+                return;
+            }
+
+            mostrarLoading('Eliminando producto...');
+
+            try {
+                const { error } = await supabase
+                    .from('inventario')
+                    .delete()
+                    .eq('id', id);
+
+                if (error) throw error;
+
+                ocultarLoading();
+                cargarInventario();
+                
+                mostrarMensajeExito('Producto eliminado correctamente');
+                
+            } catch (err) {
+                console.error('Error eliminando producto:', err);
+                ocultarLoading();
+                alert('❌ Error al eliminar producto: ' + err.message);
+            }
+        }
+
+        // Función para generar reporte de inventario
+        function generarReporteInventario() {
+            mostrarLoading('Generando reporte...');
+            
+            // Simular generación de reporte
+            setTimeout(() => {
+                ocultarLoading();
+                
+                // Crear contenido del reporte
+                const fecha = new Date().toLocaleDateString();
+                let contenido = `REPORTE DE INVENTARIO - EMCAGUA APC\n`;
+                contenido += `Fecha: ${fecha}\n\n`;
+                contenido += `RESUMEN:\n`;
+                contenido += `- Total productos: ${todosProductos.length}\n`;
+                contenido += `- Stock óptimo: ${todosProductos.filter(p => p.estado_stock === 'optimo').length}\n`;
+                contenido += `- Stock bajo: ${todosProductos.filter(p => p.estado_stock === 'bajo').length}\n`;
+                contenido += `- Sin stock: ${todosProductos.filter(p => p.estado_stock === 'agotado').length}\n\n`;
+                
+                contenido += `PRODUCTOS CON STOCK BAJO:\n`;
+                const productosBajo = todosProductos.filter(p => p.estado_stock === 'bajo' || p.estado_stock === 'agotado');
+                productosBajo.forEach(producto => {
+                    contenido += `- ${producto.nombre} (${producto.codigo}): ${producto.stock_actual} ${producto.unidad_medida}\n`;
+                });
+                
+                // Crear y descargar archivo
+                const blob = new Blob([contenido], { type: 'text/plain' });
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `reporte-inventario-${fecha.replace(/\//g, '-')}.txt`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                window.URL.revokeObjectURL(url);
+                
+                mostrarMensajeExito('Reporte generado y descargado correctamente');
+            }, 1500);
+        }
+
+        // Funciones de utilidad
+        function mostrarLoading(mensaje = 'Procesando...') {
+            document.getElementById('loading-overlay').classList.remove('hidden');
+            document.getElementById('loading-text').textContent = mensaje;
+        }
+
+        function ocultarLoading() {
+            document.getElementById('loading-overlay').classList.add('hidden');
+        }
+
+        function mostrarMensajeExito(mensaje) {
+            // Crear notificación temporal
+            const notificacion = document.createElement('div');
+            notificacion.className = 'fixed top-4 right-4 bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg z-50 fade-in';
+            notificacion.textContent = mensaje;
+            document.body.appendChild(notificacion);
+
+            setTimeout(() => {
+                notificacion.remove();
+            }, 3000);
+        }
+
+        // Cerrar modales con ESC
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                cerrarModal();
+                cerrarModalMovimiento();
+            }
+        });
+
+        // Cerrar modales haciendo click fuera
+        document.getElementById('modal-nuevo-producto').addEventListener('click', function(e) {
+            if (e.target === this) {
+                cerrarModal();
+            }
+        });
+
+        document.getElementById('modal-movimiento').addEventListener('click', function(e) {
+            if (e.target === this) {
+                cerrarModalMovimiento();
+            }
+        });
+    </script>
+</body>
+</html>

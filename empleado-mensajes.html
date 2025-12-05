@@ -1,0 +1,1580 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - WhatsApp EMCAGUA</title>
+
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" integrity="sha512-..." crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
+        * { font-family: 'Poppins', sans-serif; }
+        .bg-primary { background-color: #25D366; }
+        .text-primary { color: #25D366; }
+        .bg-unread { background: linear-gradient(135deg, #2563eb, #1d4ed8); }
+        .bg-urgent { background: linear-gradient(135deg, #dc2626, #b91c1c); }
+        .bg-today { background: linear-gradient(135deg, #8b5cf6, #7c3aed); }
+        .bg-pending { background: linear-gradient(135deg, #f59e0b, #d97706); }
+        .hover-primary:hover { background-color: #128C7E; }
+        .active-menu { background-color: rgba(255,255,255,0.2) !important; }
+        .sidebar { transition: transform 0.3s ease; }
+        @media (max-width: 768px) {
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.open { transform: translateX(0); }
+            .main-content { margin-left: 0 !important; }
+        }
+        .loading { opacity: 0.6; pointer-events: none; }
+        .notification-badge {
+            position: absolute;
+            top: -2px;
+            right: -2px;
+            background: #ef4444;
+            color: white;
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            font-size: 0.7rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .card-hover {
+            transition: all 0.3s ease;
+            transform: translateY(0);
+            cursor: pointer;
+        }
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+        }
+        .priority-urgent { border-left: 4px solid #dc2626; }
+        .priority-high { border-left: 4px solid #f59e0b; }
+        .priority-normal { border-left: 4px solid #52A639; }
+        .priority-low { border-left: 4px solid #8b5cf6; }
+        .status-badge {
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+        .status-unread { background: #fee2e2; color: #dc2626; }
+        .status-read { background: #dbeafe; color: #1d4ed8; }
+        .status-responded { background: #dcfce7; color: #166534; }
+        .status-pending { background: #fef3c7; color: #92400e; }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    
+    <!-- Mobile Menu Button -->
+    <button onclick="toggleSidebar()" class="md:hidden fixed top-4 left-4 z-50 bg-primary text-white p-3 rounded-lg shadow-lg">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+        </svg>
+    </button>
+
+    <!-- Sidebar -->
+    <div id="sidebar" class="sidebar fixed top-0 left-0 h-full w-80 bg-[#479d22] text-white shadow-2xl z-40 overflow-y-auto">
+        <div class="p-6">
+            <div class="flex items-center justify-between mb-8">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 rounded-lg flex items-center justify-center">
+                        <img src="logo2.png" alt="">
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold">EMCAGUA APC</h1>
+                        <p class="text-green-100 text-xs">Panel de WhatsApp</p>
+                    </div>
+                </div>
+            </div>
+
+            <nav class="space-y-4">
+                <!-- Grupo Principal -->
+                <div class="sidebar-group">
+                    <div class="sidebar-title">Principal</div>
+                    <div class="space-y-1">
+                        <a href="dashboard-empleado.html" class=" flex items-center space-x-3 p-3 rounded-lg hover:bg-white/10 transition">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
+                            </svg>
+                            <span>Dashboard Principal</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Grupo Gestión -->
+                <div class="sidebar-group">
+                    <div class="sidebar-title">Gestión</div>
+                    <div class="space-y-1">
+                        <a href="empleado-documentos.html" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-white/10 transition">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                            </svg>
+                            <span>Documentos</span>
+                        </a>
+                        <a href="empleado-facturas.html" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-white/10 transition relative">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 14l6-6m-5.5 5.5h.01m4.99 5h.01M2 12a10 10 0 1110 10M12 8v4l3 3"></path>
+                            </svg>
+                            <span>Revisar Facturas</span>
+                            
+                        </a>
+                        <a href="empleado-mensajes.html" class="active-menu flex items-center space-x-3 p-3 rounded-lg hover:bg-white/10 transition relative">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path>
+                            </svg>
+                            <span>Mensajes</span>
+                             
+                        </a>
+
+                        
+                    </div>
+                </div>
+
+
+                <!-- Grupo Filtros -->
+                <div class="sidebar-group">
+                    <div class="sidebar-title">Comunicación</div>
+                    <div class="space-y-1">
+                        <a href="empleado-noticias.html" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-white/10 transition">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9m0 0v12m0 0h2m-2 0h4"></path>
+                            </svg>
+                            <span>Publicar Noticias</span>
+                        </a>
+                    </div>
+                </div>
+
+                <hr class="my-4 border-white/20">
+                
+                <a href="login.html" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-red-500/20 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+                    </svg>
+                    <span>Cerrar Sesión</span>
+                </a>
+
+                
+                
+                
+            </nav>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content md:ml-80 p-4 md:p-8">
+        
+        <!-- Top Bar -->
+        <div class="bg-white rounded-xl shadow-lg p-4 mb-6 flex flex-wrap items-center justify-between">
+            <div>
+                <h2 class="text-2xl font-bold text-gray-800">Mensajes</h2>
+                <p class="text-gray-600 text-sm">Gestión de mensajes</p>
+            </div>
+            <div class="flex items-center space-x-4 mt-4 md:mt-0">
+                <div class="text-right">
+                    <p class="font-semibold text-gray-800">Centro de Atención</p>
+                    
+                </div>
+                
+            </div>
+        </div>
+
+        <!-- Loading State -->
+        <div id="loading-indicator" class="fixed top-0 left-0 w-full h-1 bg-primary z-50" style="display: none;">
+            <div class="h-full bg-green-600 animate-pulse"></div>
+        </div>
+
+        <!-- Stats Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+            <!-- No Leídos -->
+            <div class="bg-unread rounded-xl shadow-lg p-6 text-white card-hover" onclick="filterByStatus('no_leido')">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-blue-100 text-sm mb-2">No Leídos</p>
+                        <p class="text-4xl font-bold" id="stat-unread">0</p>
+                        <p class="text-blue-100 text-xs mt-2">Por atender</p>
+                    </div>
+                    <div class="bg-white/20 p-3 rounded-lg">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Urgentes -->
+            <div class="bg-urgent rounded-xl shadow-lg p-6 text-white card-hover" onclick="filterByPriority('urgente')">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-red-100 text-sm mb-2">Urgentes</p>
+                        <p class="text-4xl font-bold" id="stat-urgent">0</p>
+                        <p class="text-red-100 text-xs mt-2">Prioridad alta</p>
+                    </div>
+                    <div class="bg-white/20 p-3 rounded-lg">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hoy -->
+            <div class="bg-today rounded-xl shadow-lg p-6 text-white card-hover" onclick="filterToday()">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-purple-100 text-sm mb-2">Hoy</p>
+                        <p class="text-4xl font-bold" id="stat-today">0</p>
+                        <p class="text-purple-100 text-xs mt-2">Mensajes recibidos</p>
+                    </div>
+                    <div class="bg-white/20 p-3 rounded-lg">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pendientes -->
+            <div class="bg-pending rounded-xl shadow-lg p-6 text-white card-hover" onclick="filterByStatus('pendiente')">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-yellow-100 text-sm mb-2">Pendientes</p>
+                        <p class="text-4xl font-bold" id="stat-pending">0</p>
+                        <p class="text-yellow-100 text-xs mt-2">Por responder</p>
+                    </div>
+                    <div class="bg-white/20 p-3 rounded-lg">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filtros Rápidos -->
+        <div class="bg-white rounded-xl shadow-lg p-4 mb-6">
+            <div class="flex flex-wrap gap-3">
+                <button onclick="clearFilters()" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-green-600 transition">
+                    Todos
+                </button>
+                <button onclick="filterByStatus('no_leido')" class="px-4 py-2 bg-red-50 text-red-700 rounded-lg hover:bg-red-100 transition flex items-center gap-2">
+                    <span>No Leídos</span>
+                    <span class="bg-red-500 text-white text-xs px-2 py-1 rounded-full" id="filter-unread">0</span>
+                </button>
+                <button onclick="filterByPriority('urgente')" class="px-4 py-2 bg-orange-50 text-orange-700 rounded-lg hover:bg-orange-100 transition">
+                    Urgentes
+                </button>
+                <button onclick="filterByStatus('pendiente')" class="px-4 py-2 bg-yellow-50 text-yellow-700 rounded-lg hover:bg-yellow-100 transition">
+                    Pendientes
+                </button>
+                <button onclick="filterUnassigned()" class="px-4 py-2 bg-blue-50 text-blue-700 rounded-lg hover:bg-blue-100 transition">
+                    Sin Asignar
+                </button>
+            </div>
+        </div>
+
+        <!-- Mensajes -->
+        <div class="bg-white rounded-xl shadow-lg p-6">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold text-gray-800">Mensajes Recientes</h3>
+                <div class="flex items-center gap-4">
+                    <select id="filter-status" onchange="applyFilters()" class="border rounded-lg px-3 py-2 text-sm">
+                        <option value="">Todos los estados</option>
+                        <option value="no_leido">No leídos</option>
+                        <option value="leido">Leídos</option>
+                        <option value="pendiente">Pendientes</option>
+                        <option value="respondido">Respondidos</option>
+                    </select>
+                    <select id="filter-priority" onchange="applyFilters()" class="border rounded-lg px-3 py-2 text-sm">
+                        <option value="">Todas las prioridades</option>
+                        <option value="urgente">Urgente</option>
+                        <option value="alta">Alta</option>
+                        <option value="normal">Normal</option>
+                        <option value="baja">Baja</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div id="messages-list" class="space-y-4">
+                <div class="text-center py-8">
+                    <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
+                    <p class="text-gray-500 mt-2">Cargando mensajes...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Acciones Rápidas -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
+            <button onclick="markAllAsRead()" class="bg-green-500 hover:bg-green-600 text-white py-3 px-4 rounded-xl font-semibold transition flex items-center justify-center gap-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                </svg>
+                Marcar todos como leídos
+            </button>
+            <button onclick="showNewMessageForm()" class="bg-blue-500 hover:bg-blue-600 text-white py-3 px-4 rounded-xl font-semibold transition flex items-center justify-center gap-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                </svg>
+                Nuevo mensaje
+            </button>
+            <button onclick="assignToMeAll()" class="bg-purple-500 hover:bg-purple-600 text-white py-3 px-4 rounded-xl font-semibold transition flex items-center justify-center gap-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                </svg>
+                Asignarme todos
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal para ver mensaje -->
+    <div id="message-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <!-- El contenido se llenará con JavaScript -->
+        </div>
+    </div>
+
+    <script>
+        // Configuración de Supabase
+        const SUPABASE_URL = "https://jgrjgrpywtaeotuzqbsa.supabase.co";
+        const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpncmpncnB5d3RhZW90dXpxYnNhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQzMTg4ODIsImV4cCI6MjA3OTg5NDg4Mn0.VN0U5ul6_LgyjS_oKzuMHrHfGF_i82NDXcM3y_gzX-g";
+
+        // Inicializar Supabase
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        // Variables
+        let currentFilters = {};
+
+        // Inicializar
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('Inicializando dashboard WhatsApp...');
+            refreshData();
+            setInterval(refreshData, 60000); // Actualizar cada minuto
+        });
+
+        // Toggle sidebar
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+        }
+
+        // Refrescar datos
+        async function refreshData() {
+            try {
+                setLoading(true);
+                await Promise.all([
+                    loadStatistics(),
+                    loadMessages()
+                ]);
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        // Cargar estadísticas
+        async function loadStatistics() {
+            try {
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                
+                const [unreadCount, urgentCount, todayCount, pendingCount] = await Promise.all([
+                    getCountByStatus('no_leido'),
+                    getCountByPriority('urgente'),
+                    getCountToday(),
+                    getCountByStatus('pendiente')
+                ]);
+
+                // Actualizar UI
+                document.getElementById('stat-unread').textContent = unreadCount;
+                document.getElementById('stat-urgent').textContent = urgentCount;
+                document.getElementById('stat-today').textContent = todayCount;
+                document.getElementById('stat-pending').textContent = pendingCount;
+                
+                // Actualizar sidebar
+                document.getElementById('sidebar-unread').textContent = unreadCount;
+                document.getElementById('sidebar-urgent').textContent = urgentCount;
+                document.getElementById('filter-unread').textContent = unreadCount;
+
+            } catch (error) {
+                console.error('Error cargando estadísticas:', error);
+            }
+        }
+
+        // Funciones auxiliares para contar
+        async function getCountByStatus(status) {
+            try {
+                const { count, error } = await supabase
+                    .from('whatsaap')
+                    .select('*', { count: 'exact', head: true })
+                    .eq('estado', status);
+                return error ? 0 : count || 0;
+            } catch (error) {
+                console.error(`Error contando ${status}:`, error);
+                return 0;
+            }
+        }
+
+        async function getCountByPriority(priority) {
+            try {
+                const { count, error } = await supabase
+                    .from('whatsaap')
+                    .select('*', { count: 'exact', head: true })
+                    .eq('prioridad', priority);
+                return error ? 0 : count || 0;
+            } catch (error) {
+                console.error(`Error contando ${priority}:`, error);
+                return 0;
+            }
+        }
+
+        async function getCountToday() {
+            try {
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                const { count, error } = await supabase
+                    .from('whatsaap')
+                    .select('*', { count: 'exact', head: true })
+                    .gte('fecha_hora', today.toISOString());
+                return error ? 0 : count || 0;
+            } catch (error) {
+                console.error('Error contando hoy:', error);
+                return 0;
+            }
+        }
+
+        // Cargar mensajes
+        async function loadMessages() {
+            try {
+                let query = supabase
+                    .from('whatsaap')
+                    .select('*')
+                    .order('fecha_hora', { ascending: false });
+
+                // Aplicar filtros
+                if (currentFilters.status) {
+                    query = query.eq('estado', currentFilters.status);
+                }
+                if (currentFilters.priority) {
+                    query = query.eq('prioridad', currentFilters.priority);
+                }
+                if (currentFilters.category) {
+                    query = query.eq('categoria', currentFilters.category);
+                }
+                if (currentFilters.today) {
+                    const today = new Date();
+                    today.setHours(0, 0, 0, 0);
+                    query = query.gte('fecha_hora', today.toISOString());
+                }
+                if (currentFilters.unassigned) {
+                    query = query.is('empleado_asignado', null);
+                }
+
+                const { data: messages, error } = await query;
+                if (error) throw error;
+                
+                displayMessages(messages || []);
+
+            } catch (error) {
+                console.error('Error cargando mensajes:', error);
+                document.getElementById('messages-list').innerHTML = `
+                    <div class="text-center py-8 text-red-600">
+                        Error cargando mensajes
+                    </div>
+                `;
+            }
+        }
+
+        // Mostrar mensajes
+        function displayMessages(messages) {
+            const container = document.getElementById('messages-list');
+            
+            if (messages.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 text-gray-500">
+                        No hay mensajes con los filtros seleccionados
+                    </div>
+                `;
+                return;
+            }
+
+            let html = '';
+            messages.forEach(msg => {
+                const timeAgo = getTimeAgo(new Date(msg.fecha_hora));
+                const priorityClass = `priority-${msg.prioridad}`;
+                const statusBadge = getStatusBadge(msg.estado);
+                
+                html += `
+                    <div class="${priorityClass} bg-white border border-gray-200 rounded-lg p-4 hover:shadow-md transition cursor-pointer" onclick="viewMessage('${msg.id}')">
+                        <div class="flex items-start justify-between">
+                            <div class="flex-1">
+                                <div class="flex items-center gap-2 mb-2">
+                                    <span class="font-semibold text-gray-800">${msg.nombre_cliente || 'Cliente'}</span>
+                                    <span class="text-sm text-gray-600">${msg.numero_cliente}</span>
+                                    ${statusBadge}
+                                    <span class="text-xs px-2 py-1 rounded-full ${getPriorityClass(msg.prioridad)}">
+                                        ${msg.prioridad}
+                                    </span>
+                                </div>
+                                <p class="text-gray-700 mb-3 line-clamp-2">${msg.mensaje}</p>
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center gap-4">
+                                        <span class="text-xs text-gray-500">${timeAgo}</span>
+                                        ${msg.categoria ? 
+                                            `<span class="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded">${msg.categoria}</span>` : ''}
+                                        ${msg.empleado_asignado ? 
+                                            `<span class="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">${msg.empleado_asignado}</span>` : 
+                                            '<span class="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded">Sin asignar</span>'}
+                                    </div>
+                                    <div class="text-gray-400">
+                                        ${msg.estado === 'no_leido' ? '<i class="fa-solid fa-circle text-green-500"></i>' : 
+                                          msg.estado === 'leido' ? '<i class="fa-solid fa-circle text-gray-500"></i>' : 
+                                          msg.estado === 'respondido' ? '.' : '<i class="fa-solid fa-circle text-blue-400"></i>'}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        // Ver mensaje
+        async function viewMessage(messageId) {
+            try {
+                const { data: message, error } = await supabase
+                    .from('whatsaap')
+                    .select('*')
+                    .eq('id', messageId)
+                    .single();
+
+                if (error) throw error;
+
+                // Marcar como leído
+                if (message.estado === 'no_leido') {
+                    await supabase
+                        .from('whatsaap')
+                        .update({ estado: 'leido' })
+                        .eq('id', messageId);
+                }
+
+                showMessageModal(message);
+
+            } catch (error) {
+                console.error('Error viendo mensaje:', error);
+                alert('Error al cargar el mensaje');
+            }
+        }
+
+        // Mostrar modal
+        function showMessageModal(message) {
+            const modal = document.getElementById('message-modal');
+            
+            modal.innerHTML = `
+                <div class="bg-white rounded-xl shadow-2xl max-w-2xl w-full">
+                    <div class="p-6">
+                        <div class="flex justify-between items-start mb-6">
+                            <div>
+                                <h3 class="text-xl font-bold text-gray-800">Mensaje de WhatsApp</h3>
+                                <div class="flex items-center gap-4 mt-2">
+                                    <span class="text-sm font-medium">${message.nombre_cliente || 'Cliente'}</span>
+                                    <span class="text-sm text-gray-600">${message.numero_cliente}</span>
+                                    <span class="text-xs px-2 py-1 rounded-full ${getPriorityClass(message.prioridad)}">
+                                        ${message.prioridad}
+                                    </span>
+                                </div>
+                            </div>
+                            <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
+                        </div>
+                        
+                        <div class="mb-6">
+                            <p class="text-gray-500 text-sm mb-1">Mensaje:</p>
+                            <div class="bg-gray-50 rounded-lg p-4">
+                                <p class="text-gray-700 whitespace-pre-wrap">${message.mensaje}</p>
+                            </div>
+                        </div>
+                        
+                        <div class="grid grid-cols-2 gap-4 mb-6">
+                            <div>
+                                <p class="text-gray-500 text-sm mb-1">Fecha:</p>
+                                <p class="text-gray-800">${new Date(message.fecha_hora).toLocaleString()}</p>
+                            </div>
+                            <div>
+                                <p class="text-gray-500 text-sm mb-1">Estado:</p>
+                                <span class="${getStatusBadgeClass(message.estado)}">${message.estado}</span>
+                            </div>
+                            <div>
+                                <p class="text-gray-500 text-sm mb-1">Categoría:</p>
+                                <p class="text-gray-800">${message.categoria || 'No especificada'}</p>
+                            </div>
+                            <div>
+                                <p class="text-gray-500 text-sm mb-1">Asignado a:</p>
+                                <p class="text-gray-800">${message.empleado_asignado || 'Sin asignar'}</p>
+                            </div>
+                        </div>
+                        
+                        ${message.respuesta ? `
+                            <div class="mb-6">
+                                <p class="text-gray-500 text-sm mb-1">Respuesta:</p>
+                                <div class="bg-green-50 rounded-lg p-4">
+                                    <p class="text-gray-700 whitespace-pre-wrap">${message.respuesta}</p>
+                                    ${message.fecha_respuesta ? 
+                                        `<p class="text-xs text-gray-500 mt-2">Respondido: ${new Date(message.fecha_respuesta).toLocaleString()}</p>` : ''}
+                                </div>
+                            </div>
+                        ` : ''}
+                        
+                        <div class="flex justify-end gap-3 pt-4 border-t">
+                            <button onclick="replyToMessage('${message.id}')" class="bg-primary hover:bg-green-600 text-white px-4 py-2 rounded-lg font-medium">
+                                Responder
+                            </button>
+                            <button onclick="assignToMe('${message.id}')" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg font-medium">
+                                Asignarme
+                            </button>
+                            <button onclick="closeModal()" class="bg-gray-200 hover:bg-gray-300 text-gray-800 px-4 py-2 rounded-lg font-medium">
+                                Cerrar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            modal.classList.remove('hidden');
+        }
+
+        // Funciones de filtro
+        function applyFilters() {
+            currentFilters = {
+                status: document.getElementById('filter-status').value,
+                priority: document.getElementById('filter-priority').value
+            };
+            loadMessages();
+        }
+
+        function filterByStatus(status) {
+            document.getElementById('filter-status').value = status;
+            applyFilters();
+        }
+
+        function filterByPriority(priority) {
+            document.getElementById('filter-priority').value = priority;
+            applyFilters();
+        }
+
+        function filterByCategory(category) {
+            currentFilters = { category };
+            loadMessages();
+        }
+
+        function filterToday() {
+            currentFilters = { today: true };
+            loadMessages();
+        }
+
+        function filterUnassigned() {
+            currentFilters = { unassigned: true };
+            loadMessages();
+        }
+
+        function clearFilters() {
+            document.getElementById('filter-status').value = '';
+            document.getElementById('filter-priority').value = '';
+            currentFilters = {};
+            loadMessages();
+        }
+
+        // Funciones auxiliares
+        function getTimeAgo(date) {
+            const now = new Date();
+            const diffMs = now - date;
+            const diffMins = Math.floor(diffMs / 60000);
+            const diffHours = Math.floor(diffMs / 3600000);
+            const diffDays = Math.floor(diffMs / 86400000);
+
+            if (diffMins < 1) return 'Ahora';
+            if (diffMins < 60) return `Hace ${diffMins} min`;
+            if (diffHours < 24) return `Hace ${diffHours} h`;
+            return `Hace ${diffDays} días`;
+        }
+
+        function getPriorityClass(priority) {
+            switch(priority) {
+                case 'urgente': return 'bg-red-100 text-red-800';
+                case 'alta': return 'bg-orange-100 text-orange-800';
+                case 'normal': return 'bg-green-100 text-green-800';
+                case 'baja': return 'bg-purple-100 text-purple-800';
+                default: return 'bg-gray-100 text-gray-800';
+            }
+        }
+
+        function getStatusBadge(status) {
+            const badges = {
+                'no_leido': '<span class="status-badge status-unread">No leído</span>',
+                'leido': '<span class="status-badge status-read">Leído</span>',
+                'respondido': '<span class="status-badge status-responded">Respondido</span>',
+                'pendiente': '<span class="status-badge status-pending">Pendiente</span>'
+            };
+            return badges[status] || '';
+        }
+
+        function getStatusBadgeClass(status) {
+            switch(status) {
+                case 'no_leido': return 'status-badge status-unread';
+                case 'leido': return 'status-badge status-read';
+                case 'respondido': return 'status-badge status-responded';
+                case 'pendiente': return 'status-badge status-pending';
+                default: return 'status-badge';
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('message-modal').classList.add('hidden');
+            refreshData();
+        }
+
+        function setLoading(loading) {
+            const indicator = document.getElementById('loading-indicator');
+            indicator.style.display = loading ? 'block' : 'none';
+            document.body.classList.toggle('loading', loading);
+        }
+
+        // Funciones de acción
+        async function markAllAsRead() {
+            if (confirm('¿Marcar todos los mensajes como leídos?')) {
+                try {
+                    const { error } = await supabase
+                        .from('whatsaap')
+                        .update({ estado: 'leido' })
+                        .eq('estado', 'no_leido');
+                    
+                    if (error) throw error;
+                    alert('✅ Todos los mensajes marcados como leídos');
+                    refreshData();
+                } catch (error) {
+                    console.error('Error:', error);
+                    alert('❌ Error al marcar mensajes');
+                }
+            }
+        }
+
+        async function assignToMe(messageId) {
+            try {
+                const { error } = await supabase
+                    .from('whatsaap')
+                    .update({ empleado_asignado: 'Empleado Demo' })
+                    .eq('id', messageId);
+                
+                if (error) throw error;
+                alert('✅ Mensaje asignado');
+                closeModal();
+            } catch (error) {
+                console.error('Error:', error);
+                alert('❌ Error al asignar mensaje');
+            }
+        }
+
+        async function assignToMeAll() {
+            if (confirm('¿Asignarte todos los mensajes sin asignar?')) {
+                try {
+                    const { error } = await supabase
+                        .from('whatsaap')
+                        .update({ empleado_asignado: 'Empleado Demo' })
+                        .is('empleado_asignado', null);
+                    
+                    if (error) throw error;
+                    alert('✅ Todos los mensajes asignados');
+                    refreshData();
+                } catch (error) {
+                    console.error('Error:', error);
+                    alert('❌ Error al asignar mensajes');
+                }
+            }
+        }
+
+        async function replyToMessage(messageId) {
+            const response = prompt('Escribe tu respuesta:');
+            if (response) {
+                try {
+                    const { error } = await supabase
+                        .from('whatsaap')
+                        .update({ 
+                            estado: 'respondido',
+                            respuesta: response,
+                            fecha_respuesta: new Date().toISOString()
+                        })
+                        .eq('id', messageId);
+                    
+                    if (error) throw error;
+                    alert('✅ Respuesta enviada');
+                    closeModal();
+                } catch (error) {
+                    console.error('Error:', error);
+                    alert('❌ Error al enviar respuesta');
+                }
+            }
+        }
+
+        function showNewMessageForm() {
+            alert('Funcionalidad de nuevo mensaje - Para implementar');
+        }
+
+        // Depuración
+        console.log('✅ Dashboard WhatsApp con diseño listo');
+
+        (function () {
+        'use strict';
+        
+        // Configuración
+        const CONFIG = {
+            storageKey: 'emcagua_a11y_settings',
+            colors: {
+                primary: '#479d22', // Color de EMCAGUA
+                primaryHover: '#3a8019',
+                success: '#10b981',
+                danger: '#ef4444'
+            }
+        };
+
+        // Aplicar estilos
+        const styleSheet = document.createElement('style');
+        styleSheet.textContent = `
+            /* Widget principal */
+            .a11y-widget {
+                position: fixed;
+                bottom: 30px;
+                right: 30px;
+                z-index: 10000;
+                font-family: 'Poppins', sans-serif;
+            }
+
+            /* Botón principal */
+            .a11y-toggle-btn {
+                width: 60px;
+                height: 60px;
+                border-radius: 50%;
+                background: ${CONFIG.colors.primary};
+                color: white;
+                border: none;
+                cursor: pointer;
+                font-size: 24px;
+                font-weight: bold;
+                box-shadow: 0 4px 20px rgba(71, 157, 34, 0.4);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                transition: all 0.3s ease;
+                z-index: 10001;
+            }
+
+            .a11y-toggle-btn:hover {
+                transform: scale(1.1);
+                background: ${CONFIG.colors.primaryHover};
+                box-shadow: 0 6px 25px rgba(71, 157, 34, 0.5);
+            }
+
+            /* Panel de opciones */
+            .a11y-panel {
+                position: absolute;
+                bottom: 70px;
+                right: 0;
+                width: 320px;
+                background: white;
+                border-radius: 16px;
+                padding: 20px;
+                box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+                display: none;
+                animation: slideUp 0.3s ease;
+                z-index: 10000;
+            }
+
+            .a11y-panel.active {
+                display: block;
+            }
+
+            @keyframes slideUp {
+                from {
+                    opacity: 0;
+                    transform: translateY(20px);
+                }
+                to {
+                    opacity: 1;
+                    transform: translateY(0);
+                }
+            }
+
+            /* Header del panel */
+            .a11y-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 20px;
+                padding-bottom: 15px;
+                border-bottom: 2px solid #f1f5f9;
+            }
+
+            .a11y-title {
+                font-size: 18px;
+                font-weight: 600;
+                color: #1e293b;
+                margin: 0;
+            }
+
+            .a11y-close {
+                background: none;
+                border: none;
+                font-size: 24px;
+                cursor: pointer;
+                color: #64748b;
+                padding: 4px;
+                border-radius: 6px;
+                transition: background 0.2s;
+            }
+
+            .a11y-close:hover {
+                background: #f1f5f9;
+            }
+
+            /* Opciones */
+            .a11y-options {
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            /* Botones de opción */
+            .a11y-option {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                padding: 12px 16px;
+                background: #f8fafc;
+                border: 2px solid transparent;
+                border-radius: 10px;
+                cursor: pointer;
+                transition: all 0.2s ease;
+                color: #334155;
+                font-size: 14px;
+            }
+
+            .a11y-option:hover {
+                background: #f1f5f9;
+                border-color: #e2e8f0;
+            }
+
+            .a11y-option.active {
+                background: #e0e7ff;
+                border-color: ${CONFIG.colors.primary};
+                color: ${CONFIG.colors.primary};
+            }
+
+            .a11y-option-label {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                font-weight: 500;
+            }
+
+            .a11y-option-icon {
+                font-size: 18px;
+                min-width: 24px;
+                text-align: center;
+            }
+
+            .a11y-option-check {
+                color: ${CONFIG.colors.success};
+                font-size: 18px;
+                opacity: 0;
+                transition: opacity 0.2s;
+            }
+
+            .a11y-option.active .a11y-option-check {
+                opacity: 1;
+            }
+
+            /* Botón de reset */
+            .a11y-reset {
+                margin-top: 10px;
+                background: #fee2e2;
+                color: ${CONFIG.colors.danger};
+                border: 2px solid transparent;
+            }
+
+            .a11y-reset:hover {
+                background: #fecaca;
+                border-color: #fca5a5;
+            }
+
+            /* === CLASES DE ACCESIBILIDAD === */
+            
+            /* Tamaño de texto */
+            .a11y-text-large body,
+            .a11y-text-large .main-content,
+            .a11y-text-large .sidebar,
+            .a11y-text-large .card,
+            .a11y-text-large button,
+            .a11y-text-large input,
+            .a11y-text-large select {
+                font-size: 1em !important;
+            }
+
+            .a11y-text-xlarge body,
+            .a11y-text-xlarge .main-content,
+            .a11y-text-xlarge .sidebar,
+            .a11y-text-xlarge .card,
+            .a11y-text-xlarge button,
+            .a11y-text-xlarge input,
+            .a11y-text-xlarge select {
+                font-size: 1.1em !important;
+            }
+
+            .a11y-text-xxlarge body,
+            .a11y-text-xxlarge .main-content,
+            .a11y-text-xxlarge .sidebar,
+            .a11y-text-xxlarge .card,
+            .a11y-text-xxlarge button,
+            .a11y-text-xxlarge input,
+            .a11y-text-xxlarge select {
+                font-size: 1.2em !important;
+            }
+            .a11y-high-contrast .ggg{
+            color:black;
+            }
+            /* Alto contraste */
+            .a11y-high-contrast {
+                background: #ffffff !important;
+                
+            }
+
+            .a11y-high-contrast body {
+                
+                color: black !important;
+            }
+
+            .a11y-high-contrast
+            .a11y-high-contrast .card{
+            
+            }
+            .a11y-high-contrast .sidebar {
+                background: #7ac500 !important;
+                color: #ffffff !important;
+                !important;
+            }
+
+       
+
+            .a11y-high-contrast .text-gray-600,
+            .a11y-high-contrast .text-gray-800 {
+                color: black !important;
+            }
+
+            .a11y-high-contrast a {
+                color: #FFFFE0 !important;
+                
+            }
+
+            /* Modo oscuro */
+            .a11y-dark-mode {
+                filter: invert(1) hue-rotate(180deg) !important;
+            }
+
+            .a11y-dark-mode img,
+            .a11y-dark-mode svg,
+            .a11y-dark-mode video,
+            .a11y-dark-mode iframe {
+                filter: invert(1) hue-rotate(180deg) !important;
+            }
+
+            /* Resaltar enlaces */
+            .a11y-highlight-links a {
+                 !important;
+                padding: 2px 4px !important;
+                !important;
+                border-bottom: 3px solid red  !important;
+                font-weight: 600 !important;
+            }
+
+            /* Cursor grande */
+            .a11y-big-cursor * {
+/* Círculo con punto en medio - Como puntero láser */
+cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="none" stroke="%23000" stroke-width="2"/><circle cx="16" cy="16" r="4" fill="%23000"/></svg>') 16 16, auto !important;            }
+
+            /* Espaciado */
+            .a11y-spacing * {
+                letter-spacing: 0.08em !important;
+                line-height: 1.0 !important;
+            }
+
+            .a11y-spacing p,
+            .a11y-spacing li {
+                margin-bottom: 0.8em !important;
+            }
+
+            /* Screen reader only */
+            .sr-only {
+                position: absolute;
+                width: 1px;
+                height: 1px;
+                padding: 0;
+                margin: -1px;
+                overflow: hidden;
+                clip: rect(0, 0, 0, 0);
+                white-space: nowrap;
+                border: 0;
+            }
+
+            /* Responsive */
+            @media (max-width: 640px) {
+                .a11y-widget {
+                    bottom: 20px;
+                    right: 20px;
+                }
+                
+                .a11y-toggle-btn {
+                    width: 50px;
+                    height: 50px;
+                    font-size: 20px;
+                }
+                
+                .a11y-panel {
+                    width: calc(100vw - 40px);
+                    right: -10px;
+                }
+            }
+
+            @media (max-width: 480px) {
+                .a11y-widget {
+                    bottom: 10px;
+                    right: 10px;
+                }
+            }
+        `;
+        document.head.appendChild(styleSheet);
+
+        // Estado
+        const state = {
+            textSize: 0, // 0: normal, 1: large, 2: xlarge, 3: xxlarge
+            highContrast: false,
+            darkMode: false,
+            highlightLinks: false,
+            bigCursor: false,
+            spacing: false,
+            panelOpen: false
+        };
+
+        // Funciones de utilidad
+        const utils = {
+            saveState() {
+                try {
+                    localStorage.setItem(CONFIG.storageKey, JSON.stringify(state));
+                } catch (e) {
+                    console.warn('No se pudo guardar el estado:', e);
+                }
+            },
+
+            loadState() {
+                try {
+                    const saved = localStorage.getItem(CONFIG.storageKey);
+                    if (saved) {
+                        const parsed = JSON.parse(saved);
+                        Object.assign(state, parsed);
+                        this.applyState();
+                    }
+                } catch (e) {
+                    console.warn('No se pudo cargar el estado:', e);
+                }
+            },
+
+            applyState() {
+                // Aplicar tamaño de texto
+                this.updateTextSize(state.textSize, true);
+                
+                // Aplicar otras opciones
+                const options = [
+                    'highContrast',
+                    'darkMode', 
+                    'highlightLinks',
+                    'bigCursor',
+                    'spacing'
+                ];
+                
+                options.forEach(option => {
+                    this.toggleClass(option, state[option], true);
+                    this.updateButtonState(option, state[option]);
+                });
+            },
+
+            toggleOption(option) {
+                if (option === 'textSize') {
+                    const nextSize = (state.textSize + 1) % 4;
+                    this.updateTextSize(nextSize);
+                } else if (option === 'reset') {
+                    this.resetAll();
+                } else {
+                    const newValue = !state[option];
+                    state[option] = newValue;
+                    this.toggleClass(option, newValue);
+                    this.updateButtonState(option, newValue);
+                    this.saveState();
+                    this.announceChange(option, newValue);
+                }
+            },
+
+            updateTextSize(level, silent = false) {
+                // Remover clases anteriores
+                const textClasses = [
+                    'a11y-text-large',
+                    'a11y-text-xlarge', 
+                    'a11y-text-xxlarge'
+                ];
+                document.documentElement.classList.remove(...textClasses);
+                
+                // Aplicar nueva clase
+                state.textSize = level;
+                if (level === 1) {
+                    document.documentElement.classList.add('a11y-text-large');
+                } else if (level === 2) {
+                    document.documentElement.classList.add('a11y-text-xlarge');
+                } else if (level === 3) {
+                    document.documentElement.classList.add('a11y-text-xxlarge');
+                }
+                
+                // Actualizar UI
+                this.updateButtonState('textSize', level);
+                
+                if (!silent) {
+                    this.saveState();
+                    this.announceTextSize(level);
+                }
+            },
+
+            toggleClass(option, enabled, silent = false) {
+                const className = `a11y-${option.replace(/([A-Z])/g, '-$1').toLowerCase()}`;
+                
+                if (enabled) {
+                    document.documentElement.classList.add(className);
+                } else {
+                    document.documentElement.classList.remove(className);
+                }
+                
+                if (!silent) {
+                    state[option] = enabled;
+                    this.saveState();
+                }
+            },
+
+            updateButtonState(option, value) {
+                const button = document.querySelector(`[data-option="${option}"]`);
+                if (!button) return;
+                
+                if (option === 'textSize') {
+                    const label = button.querySelector('.a11y-option-text');
+                    const sizes = ['Normal', 'Grande', 'Muy grande', 'Extra grande'];
+                    if (label) {
+                        label.textContent = `Tamaño de texto: ${sizes[value]}`;
+                    }
+                    button.classList.toggle('active', value > 0);
+                    button.setAttribute('data-level', value);
+                } else {
+                    button.classList.toggle('active', value);
+                }
+            },
+
+            announceChange(option, isActive) {
+                const messages = {
+                    highContrast: isActive ? 'Alto contraste activado' : 'Alto contraste desactivado',
+                    darkMode: isActive ? 'Modo oscuro activado' : 'Modo oscuro desactivado',
+                    highlightLinks: isActive ? 'Enlaces resaltados' : 'Enlaces normales',
+                    bigCursor: isActive ? 'Cursor grande activado' : 'Cursor normal',
+                    spacing: isActive ? 'Espaciado mejorado' : 'Espaciado normal'
+                };
+                
+                if (messages[option]) {
+                    this.speak(messages[option]);
+                }
+            },
+
+            announceTextSize(level) {
+                const sizes = [
+                    'Tamaño de texto normal',
+                    'Tamaño de texto grande',
+                    'Tamaño de texto muy grande',
+                    'Tamaño de texto extra grande'
+                ];
+                this.speak(sizes[level]);
+            },
+
+            speak(text) {
+                // Para lectores de pantalla
+                const announcement = document.createElement('div');
+                announcement.setAttribute('aria-live', 'polite');
+                announcement.setAttribute('aria-atomic', 'true');
+                announcement.className = 'sr-only';
+                announcement.textContent = text;
+                document.body.appendChild(announcement);
+                
+                setTimeout(() => {
+                    document.body.removeChild(announcement);
+                }, 1000);
+            },
+
+            resetAll() {
+                // Restaurar estado por defecto
+                state.textSize = 0;
+                state.highContrast = false;
+                state.darkMode = false;
+                state.highlightLinks = false;
+                state.bigCursor = false;
+                state.spacing = false;
+                
+                // Remover todas las clases de accesibilidad
+                const classes = [
+                    'a11y-text-large',
+                    'a11y-text-xlarge',
+                    'a11y-text-xxlarge',
+                    'a11y-high-contrast',
+                    'a11y-dark-mode',
+                    'a11y-highlight-links',
+                    'a11y-big-cursor',
+                    'a11y-spacing'
+                ];
+                
+                document.documentElement.classList.remove(...classes);
+                
+                // Actualizar botones
+                const options = [
+                    'textSize',
+                    'highContrast',
+                    'darkMode',
+                    'highlightLinks',
+                    'bigCursor',
+                    'spacing'
+                ];
+                
+                options.forEach(option => {
+                    this.updateButtonState(option, state[option]);
+                });
+                
+                this.saveState();
+                this.speak('Todas las opciones han sido restablecidas');
+            }
+        };
+
+        // Crear el widget
+        function createWidget() {
+            // Verificar si ya existe
+            if (document.querySelector('.a11y-widget')) {
+                return;
+            }
+
+            // Crear contenedor principal
+            const widget = document.createElement('div');
+            widget.className = 'a11y-widget';
+            
+            // Crear botón toggle
+            const toggleBtn = document.createElement('button');
+            toggleBtn.className = 'a11y-toggle-btn';
+            toggleBtn.innerHTML = 'A';
+            toggleBtn.setAttribute('aria-label', 'Abrir panel de accesibilidad');
+            toggleBtn.setAttribute('aria-expanded', 'false');
+            toggleBtn.setAttribute('title', 'Accesibilidad');
+            
+            // Crear panel
+            const panel = document.createElement('div');
+            panel.className = 'a11y-panel';
+            panel.setAttribute('role', 'dialog');
+            panel.setAttribute('aria-label', 'Opciones de accesibilidad');
+            panel.setAttribute('aria-modal', 'true');
+            
+            // Contenido del panel
+            panel.innerHTML = `
+                <div class="a11y-header">
+                    <h2 class="a11y-title">Opciones de Accesibilidad</h2>
+                    <button class="a11y-close" aria-label="Cerrar panel">×</button>
+                </div>
+                <div class="a11y-options">
+                    <button class="a11y-option" data-option="textSize" data-level="0">
+                        <span class="a11y-option-label">
+                            <span class="a11y-option-icon">🔍</span>
+                            <span class="a11y-option-text">Tamaño de texto: Normal</span>
+                        </span>
+                        <span class="a11y-option-check">✓</span>
+                    </button>
+                    
+                    <button class="a11y-option" data-option="highContrast">
+                        <span class="a11y-option-label">
+                            <span class="a11y-option-icon">◐</span>
+                            <span>Alto contraste</span>
+                        </span>
+                        <span class="a11y-option-check">✓</span>
+                    </button>
+                    
+                    <button class="a11y-option" data-option="darkMode">
+                        <span class="a11y-option-label">
+                            <span class="a11y-option-icon">🌙</span>
+                            <span>Modo oscuro</span>
+                        </span>
+                        <span class="a11y-option-check">✓</span>
+                    </button>
+                    
+                    <button class="a11y-option" data-option="highlightLinks">
+                        <span class="a11y-option-label">
+                            <span class="a11y-option-icon">🔗</span>
+                            <span>Resaltar enlaces</span>
+                        </span>
+                        <span class="a11y-option-check">✓</span>
+                    </button>
+                    
+                    <button class="a11y-option" data-option="bigCursor">
+                        <span class="a11y-option-label">
+                            <span class="a11y-option-icon">👆</span>
+                            <span>Cursor grande</span>
+                        </span>
+                        <span class="a11y-option-check">✓</span>
+                    </button>
+                    
+                    <button class="a11y-option" data-option="spacing">
+                        <span class="a11y-option-label">
+                            <span class="a11y-option-icon">↔️</span>
+                            <span>Mejor espaciado</span>
+                        </span>
+                        <span class="a11y-option-check">✓</span>
+                    </button>
+                    
+                    <button class="a11y-option a11y-reset" data-option="reset">
+                        <span class="a11y-option-label">
+                            <span class="a11y-option-icon">↺</span>
+                            <span>Restablecer todo</span>
+                        </span>
+                    </button>
+                </div>
+            `;
+            
+            // Agregar al DOM
+            widget.appendChild(panel);
+            widget.appendChild(toggleBtn);
+            document.body.appendChild(widget);
+            
+            // Event Listeners
+            toggleBtn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                state.panelOpen = !state.panelOpen;
+                panel.classList.toggle('active', state.panelOpen);
+                toggleBtn.setAttribute('aria-expanded', state.panelOpen);
+                
+                if (state.panelOpen) {
+                    // Enfocar el primer botón del panel
+                    const firstBtn = panel.querySelector('.a11y-option');
+                    if (firstBtn) firstBtn.focus();
+                }
+            });
+            
+            panel.querySelector('.a11y-close').addEventListener('click', function() {
+                state.panelOpen = false;
+                panel.classList.remove('active');
+                toggleBtn.setAttribute('aria-expanded', 'false');
+                toggleBtn.focus();
+            });
+            
+            // Clic en opciones
+            panel.addEventListener('click', function(e) {
+                const optionBtn = e.target.closest('.a11y-option');
+                if (optionBtn) {
+                    const option = optionBtn.dataset.option;
+                    utils.toggleOption(option);
+                }
+            });
+            
+            // Cerrar al hacer clic fuera
+            document.addEventListener('click', function(e) {
+                if (!widget.contains(e.target) && state.panelOpen) {
+                    state.panelOpen = false;
+                    panel.classList.remove('active');
+                    toggleBtn.setAttribute('aria-expanded', 'false');
+                }
+            });
+            
+            // Cerrar con Escape
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape' && state.panelOpen) {
+                    state.panelOpen = false;
+                    panel.classList.remove('active');
+                    toggleBtn.setAttribute('aria-expanded', 'false');
+                    toggleBtn.focus();
+                }
+            });
+            
+            // Navegación por teclado en el panel
+            panel.addEventListener('keydown', function(e) {
+                if (e.key === 'Tab') {
+                    const focusable = panel.querySelectorAll('button');
+                    const first = focusable[0];
+                    const last = focusable[focusable.length - 1];
+                    
+                    if (e.shiftKey && document.activeElement === first) {
+                        e.preventDefault();
+                        last.focus();
+                    } else if (!e.shiftKey && document.activeElement === last) {
+                        e.preventDefault();
+                        first.focus();
+                    }
+                }
+            });
+            
+            return { widget, toggleBtn, panel };
+        }
+
+        // Inicializar
+        function initAccessibility() {
+            // Esperar a que cargue Tailwind
+            setTimeout(() => {
+                createWidget();
+                utils.loadState();
+                
+                // Exponer API global
+                window.Accessibility = {
+                    toggle: function(option) {
+                        utils.toggleOption(option);
+                    },
+                    reset: function() {
+                        utils.resetAll();
+                    },
+                    getState: function() {
+                        return { ...state };
+                    },
+                    openPanel: function() {
+                        const panel = document.querySelector('.a11y-panel');
+                        const toggleBtn = document.querySelector('.a11y-toggle-btn');
+                        if (panel && toggleBtn) {
+                            state.panelOpen = true;
+                            panel.classList.add('active');
+                            toggleBtn.setAttribute('aria-expanded', 'true');
+                        }
+                    },
+                    closePanel: function() {
+                        const panel = document.querySelector('.a11y-panel');
+                        const toggleBtn = document.querySelector('.a11y-toggle-btn');
+                        if (panel && toggleBtn) {
+                            state.panelOpen = false;
+                            panel.classList.remove('active');
+                            toggleBtn.setAttribute('aria-expanded', 'false');
+                        }
+                    }
+                };
+                
+                console.log('✅ Widget de accesibilidad inicializado');
+            }, 100);
+        }
+
+        // Inicializar cuando el DOM esté listo
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initAccessibility);
+        } else {
+            initAccessibility();
+        }
+
+    })();
+    </script>
+</body>
+</html>

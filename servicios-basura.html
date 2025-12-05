@@ -22,8 +22,14 @@
     <!-- Sidebar -->
     <div class="fixed top-0 left-0 h-full w-64 bg-primary text-white shadow-2xl z-30">
         <div class="p-6">
-            <h1 class="text-2xl font-bold mb-8">Panel Admin</h1>
-            <nav class="space-y-2">
+           <div class="flex items-center ">
+                <img src="logo.png" alt="" width="50px">
+                <div>
+                    <h1 class="text-xl font-bold ">EMCAGUA APC</h1>
+                    <p class="text-green-100 text-sm ">Servicio de Basura</p>
+                </div>
+            </div>
+            <nav class="space-y-2 mt-4">
                 <a href="dashboard-admin.html" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-white/10 transition">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
@@ -31,15 +37,12 @@
                     <span>Dashboard</span>
                 </a>
                 
-                
                 <a href="servicios-basura.html" class="flex items-center space-x-3 p-3 rounded-lg bg-white/20 transition">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
                     </svg>
                     <span>Recolección de Basura</span>
                 </a>
-                
-                
             </nav>
         </div>
     </div>
@@ -70,7 +73,7 @@
                     <div>
                         <p class="text-gray-600 text-sm">Total Clientes Basura</p>
                         <p class="text-3xl font-bold text-gray-800" id="total-trash-clients">0</p>
-                        <p class="text-green-600 text-sm mt-1" id="trash-clients-trend">2 zonas activas</p>
+                        <p class="text-green-600 text-sm mt-1" id="trash-clients-trend">Cargando...</p>
                     </div>
                     <div class="bg-primary/10 p-3 rounded-lg">
                         <svg class="w-8 h-8 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -113,13 +116,13 @@
             <div class="bg-white rounded-xl shadow-lg p-6 border-l-4 border-orange-500">
                 <div class="flex items-center justify-between">
                     <div>
-                        <p class="text-gray-600 text-sm">Frecuencia Semanal</p>
-                        <p class="text-3xl font-bold text-gray-800">3 días</p>
-                        <p class="text-orange-600 text-sm mt-1">Lunes, Miércoles, Viernes</p>
+                        <p class="text-gray-600 text-sm">Clientes Activos Total</p>
+                        <p class="text-3xl font-bold text-gray-800" id="total-active">0</p>
+                        <p class="text-orange-600 text-sm mt-1">40 clientes en sistema</p>
                     </div>
                     <div class="bg-orange-100 p-3 rounded-lg">
                         <svg class="w-8 h-8 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
                         </svg>
                     </div>
                 </div>
@@ -136,17 +139,17 @@
                 </div>
             </div>
 
-            <!-- Tendencia Mensual -->
+            <!-- Servicios por Tipo -->
             <div class="bg-white rounded-xl shadow-lg p-6">
-                <h3 class="text-xl font-bold text-gray-800 mb-4">Tendencia de Clientes Mensual</h3>
+                <h3 class="text-xl font-bold text-gray-800 mb-4">Distribución de Servicios</h3>
                 <div class="chart-container">
-                    <canvas id="monthlyTrendChart"></canvas>
+                    <canvas id="servicesChart"></canvas>
                 </div>
             </div>
         </div>
 
-        <!-- Charts Row 2 -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+        <!-- Info Row -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
             <!-- Horarios de Recolección -->
             <div class="bg-white rounded-xl shadow-lg p-6">
                 <h3 class="text-xl font-bold text-gray-800 mb-4">Horarios de Recolección</h3>
@@ -196,19 +199,47 @@
                         <span class="text-gray-600">Rutas Activas</span>
                         <span class="font-semibold text-blue-600">2</span>
                     </div>
-                    <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                        <span class="text-gray-600">Satisfacción</span>
-                        <span class="font-semibold text-orange-600">92%</span>
+                </div>
+            </div>
+
+            <!-- Información General -->
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <h3 class="text-xl font-bold text-gray-800 mb-4">Información General</h3>
+                <div class="space-y-3">
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Frecuencia Semanal:</span>
+                        <span class="font-semibold">3 días</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Días:</span>
+                        <span class="font-semibold">Lun, Mié, Vie</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Clientes Totales BD:</span>
+                        <span class="font-semibold" id="total-db-clients">0</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Última Actualización:</span>
+                        <span class="font-semibold" id="last-update">--:--</span>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Tabla de Clientes por Barrio -->
+        <!-- Tabla de Clientes -->
         <div class="bg-white rounded-xl shadow-lg overflow-hidden">
             <div class="p-6 border-b border-gray-200">
-                <h3 class="text-xl font-semibold text-gray-800">Clientes por Barrio - Servicio de Basura</h3>
-                <p class="text-gray-600 text-sm mt-1">Lista detallada de clientes en El Carmen y Guamalito</p>
+                <div class="flex justify-between items-center">
+                    <div>
+                        <h3 class="text-xl font-semibold text-gray-800">Clientes con Servicio de Basura</h3>
+                        <p class="text-gray-600 text-sm mt-1">Lista detallada de clientes en El Carmen y Guamalito</p>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button onclick="exportToCSV()" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 text-sm">
+                            📊 Exportar CSV
+                        </button>
+                    </div>
+                </div>
             </div>
             
             <div id="loading" class="p-8 text-center">
@@ -226,10 +257,12 @@
                         <tr>
                             <th class="px-6 py-4 text-left text-sm font-semibold">ID</th>
                             <th class="px-6 py-4 text-left text-sm font-semibold">Nombre</th>
-                            <th class="px-6 py-4 text-left text-sm font-semibold">Zona</th>
+                            <th class="px-6 py-4 text-left text-sm font-semibold">Barrio</th>
                             <th class="px-6 py-4 text-left text-sm font-semibold">Dirección</th>
                             <th class="px-6 py-4 text-left text-sm font-semibold">Teléfono</th>
                             <th class="px-6 py-4 text-left text-sm font-semibold">Estado</th>
+                            <th class="px-6 py-4 text-left text-sm font-semibold">Servicios</th>
+                            <th class="px-6 py-4 text-left text-sm font-semibold">Fecha Alta</th>
                         </tr>
                     </thead>
                     <tbody id="clients-tbody" class="divide-y divide-gray-200">
@@ -237,24 +270,31 @@
                     </tbody>
                 </table>
             </div>
+            
+            <div class="p-4 border-t border-gray-200 text-center text-gray-500 text-sm">
+                Mostrando <span id="showing-count">0</span> clientes de <span id="total-count">0</span>
+            </div>
         </div>
     </div>
 
     <script>
-        // Configuración de Supabase
+        // ==============================================
+        // CONFIGURACIÓN SUPABASE
+        // ==============================================
         const SUPABASE_URL = "https://jgrjgrpywtaeotuzqbsa.supabase.co";
         const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpncmpncnB5d3RhZW90dXpxYnNhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQzMTg4ODIsImV4cCI6MjA3OTg5NDg4Mn0.VN0U5ul6_LgyjS_oKzuMHrHfGF_i82NDXcM3y_gzX-g";
-
-        // Inicializar Supabase
+        
         const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
-        // Variables para los gráficos
-        let neighborhoodDistributionChart, monthlyTrendChart;
-
-        // Barrios con servicio de basura
-        const trashServiceNeighborhoods = ['El Carmen', 'Guamalito'];
-
-        // Función principal para cargar datos de basura
+        
+        // ==============================================
+        // VARIABLES GLOBALES
+        // ==============================================
+        let neighborhoodDistributionChart, servicesChart;
+        let allClientsData = [];
+        
+        // ==============================================
+        // FUNCIÓN PRINCIPAL - CARGA DE DATOS
+        // ==============================================
         window.loadTrashData = async function() {
             const loading = document.getElementById('loading');
             const errorContainer = document.getElementById('error-container');
@@ -263,169 +303,126 @@
             loading.classList.remove('hidden');
             errorContainer.classList.add('hidden');
             refreshBtn.disabled = true;
-            refreshBtn.classList.add('opacity-50');
-
+            
             try {
-                console.log('Cargando datos de recolección de basura...');
+                console.log('🔄 Cargando datos...');
                 
-                // Obtener clientes con servicio de basura en los barrios específicos
-                const { data: clients, error: clientsError } = await supabase
+                // 1. Obtener TODOS los clientes para estadísticas generales
+                const { data: allClients, error: allError } = await supabase
                     .from('clientes')
-                    .select('*')
-                    .eq('servicio_basura', true)
-                    .eq('activo', true)
-                    .in('barrio', trashServiceNeighborhoods);
-
-                if (clientsError) throw clientsError;
-
-                // Procesar datos por barrios
-                const neighborhoodStats = processNeighborhoodData(clients);
+                    .select('id, nombre, barrio, direccion, telefono, activo, servicio_agua, servicio_basura, servicio_alcantarillado, fecha_alta, created_at');
                 
-                // Actualizar estadísticas
-                updateTrashStats(clients, neighborhoodStats);
+                if (allError) throw allError;
                 
-                // Crear gráficos
-                createCharts(neighborhoodStats);
+                allClientsData = allClients || [];
+                document.getElementById('total-db-clients').textContent = allClientsData.length;
                 
-                // Actualizar tabla de clientes
-                updateClientsTable(clients);
-
+                // 2. Obtener clientes específicos para basura (filtrados)
+                const targetNeighborhoods = ['El Carmen', 'Guamalito'];
+                const trashClients = allClientsData.filter(client => 
+                    client.servicio_basura === true && 
+                    client.activo === true &&
+                    targetNeighborhoods.includes(client.barrio)
+                );
+                
+                console.log(`📊 ${trashClients.length} clientes con servicio de basura encontrados`);
+                
+                // 3. Actualizar interfaz
+                updateStatistics(trashClients, allClientsData);
+                createCharts(trashClients);
+                updateClientsTable(trashClients);
+                
+                // 4. Actualizar hora
+                const now = new Date();
+                document.getElementById('last-update').textContent = 
+                    `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+                
                 loading.classList.add('hidden');
                 refreshBtn.disabled = false;
-                refreshBtn.classList.remove('opacity-50');
-
+                
             } catch (err) {
-                console.error('Error cargando datos de basura:', err);
+                console.error('❌ Error:', err);
                 loading.classList.add('hidden');
                 errorContainer.classList.remove('hidden');
                 refreshBtn.disabled = false;
-                refreshBtn.classList.remove('opacity-50');
                 
-                document.getElementById('error-message').textContent = '❌ Error al cargar datos: ' + err.message;
+                document.getElementById('error-message').textContent = 
+                    'Error al cargar datos: ' + err.message;
             }
         };
-
-        // Procesar datos por barrios
-        function processNeighborhoodData(clients) {
-            const neighborhoods = {
-                'El Carmen': { clientes: 0, color: '#3b82f6' },
-                'Guamalito': { clientes: 0, color: '#8b5cf6' }
-            };
+        
+        // ==============================================
+        // ACTUALIZAR ESTADÍSTICAS
+        // ==============================================
+        function updateStatistics(trashClients, allClients) {
+            // Totales
+            const totalTrash = trashClients.length;
+            const totalActive = allClients.filter(c => c.activo === true).length;
             
-            clients.forEach(client => {
-                const barrio = client.barrio;
-                if (barrio && neighborhoods[barrio]) {
-                    neighborhoods[barrio].clientes++;
-                }
-            });
+            // Por barrio
+            const carmenClients = trashClients.filter(c => c.barrio === 'El Carmen').length;
+            const guamalitoClients = trashClients.filter(c => c.barrio === 'Guamalito').length;
             
-            return neighborhoods;
-        }
-
-        // Actualizar estadísticas principales
-        function updateTrashStats(clients, neighborhoods) {
-            const totalClients = clients.length;
-            const carmenClients = neighborhoods['El Carmen'].clientes;
-            const guamalitoClients = neighborhoods['Guamalito'].clientes;
+            // Porcentajes
+            const carmenPercentage = totalTrash > 0 ? Math.round((carmenClients / totalTrash) * 100) : 0;
+            const guamalitoPercentage = totalTrash > 0 ? Math.round((guamalitoClients / totalTrash) * 100) : 0;
+            const coveragePercentage = Math.round((totalTrash / 150) * 100);
             
-            const carmenPercentage = totalClients > 0 ? (carmenClients / totalClients * 100).toFixed(1) : 0;
-            const guamalitoPercentage = totalClients > 0 ? (guamalitoClients / totalClients * 100).toFixed(1) : 0;
+            // Actualizar UI
+            document.getElementById('total-trash-clients').textContent = totalTrash;
+            document.getElementById('total-active').textContent = totalActive;
+            document.getElementById('carmen-clients').textContent = carmenClients;
+            document.getElementById('guamalito-clients').textContent = guamalitoClients;
+            document.getElementById('active-clients').textContent = totalTrash;
             
-            document.getElementById('total-trash-clients').textContent = totalClients.toLocaleString();
-            document.getElementById('carmen-clients').textContent = carmenClients.toLocaleString();
-            document.getElementById('guamalito-clients').textContent = guamalitoClients.toLocaleString();
             document.getElementById('carmen-percentage').textContent = `${carmenPercentage}% del total`;
             document.getElementById('guamalito-percentage').textContent = `${guamalitoPercentage}% del total`;
+            document.getElementById('coverage-percentage').textContent = `${coveragePercentage}%`;
             
-            // Calcular cobertura (simulada basada en clientes)
-            const coverage = Math.min(100, (totalClients / 150 * 100)).toFixed(1);
-            document.getElementById('coverage-percentage').textContent = `${coverage}%`;
-            document.getElementById('active-clients').textContent = totalClients.toLocaleString();
+            document.getElementById('trash-clients-trend').textContent = 
+                `${carmenClients + guamalitoClients > 0 ? '2 zonas activas' : 'Sin clientes activos'}`;
+            
+            // Contadores de tabla
+            document.getElementById('showing-count').textContent = totalTrash;
+            document.getElementById('total-count').textContent = allClients.length;
         }
-
-        // Crear gráficos
-        function createCharts(neighborhoods) {
-            createNeighborhoodDistributionChart(neighborhoods);
-            createMonthlyTrendChart(neighborhoods);
+        
+        // ==============================================
+        // CREAR GRÁFICOS
+        // ==============================================
+        function createCharts(clients) {
+            createNeighborhoodChart(clients);
+            createServicesChart(clients);
         }
-
-        // Gráfico de distribución por barrios
-        function createNeighborhoodDistributionChart(neighborhoods) {
+        
+        function createNeighborhoodChart(clients) {
             const ctx = document.getElementById('neighborhoodDistributionChart').getContext('2d');
             
             if (neighborhoodDistributionChart) neighborhoodDistributionChart.destroy();
             
-            const data = {
-                labels: Object.keys(neighborhoods),
-                datasets: [{
-                    data: Object.values(neighborhoods).map(n => n.clientes),
-                    backgroundColor: Object.values(neighborhoods).map(n => n.color),
-                    borderWidth: 0
-                }]
-            };
+            // Agrupar por barrio
+            const neighborhoods = {};
+            clients.forEach(client => {
+                if (!neighborhoods[client.barrio]) {
+                    neighborhoods[client.barrio] = 0;
+                }
+                neighborhoods[client.barrio]++;
+            });
+            
+            const labels = Object.keys(neighborhoods);
+            const data = Object.values(neighborhoods);
+            const backgroundColors = labels.map((_, i) => 
+                i % 2 === 0 ? '#3b82f6' : '#8b5cf6'
+            );
             
             neighborhoodDistributionChart = new Chart(ctx, {
                 type: 'doughnut',
-                data: data,
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: { 
-                            position: 'bottom',
-                            labels: {
-                                usePointStyle: true,
-                                padding: 20
-                            }
-                        },
-                        tooltip: {
-                            callbacks: {
-                                label: function(context) {
-                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
-                                    const percentage = ((context.parsed / total) * 100).toFixed(1);
-                                    return `${context.label}: ${context.parsed} clientes (${percentage}%)`;
-                                }
-                            }
-                        }
-                    }
-                }
-            });
-        }
-
-        // Gráfico de tendencia mensual
-        function createMonthlyTrendChart(neighborhoods) {
-            const ctx = document.getElementById('monthlyTrendChart').getContext('2d');
-            
-            if (monthlyTrendChart) monthlyTrendChart.destroy();
-            
-            const totalClients = Object.values(neighborhoods).reduce((sum, n) => sum + n.clientes, 0);
-            
-            // Datos de tendencia basados en el total actual
-            const months = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun'];
-            const baseClients = Math.max(1, totalClients * 0.8); // Empezar desde 80% del total actual
-            
-            const data = months.map((_, index) => {
-                const growth = (index / months.length) * 0.4; // Crecimiento del 40% en 6 meses
-                return Math.round(baseClients * (1 + growth));
-            });
-            
-            monthlyTrendChart = new Chart(ctx, {
-                type: 'line',
                 data: {
-                    labels: months,
+                    labels: labels,
                     datasets: [{
-                        label: 'Clientes Activos',
                         data: data,
-                        borderColor: '#65a30d',
-                        backgroundColor: 'rgba(101, 163, 13, 0.1)',
-                        borderWidth: 3,
-                        tension: 0.3,
-                        fill: true,
-                        pointBackgroundColor: '#65a30d',
-                        pointBorderColor: '#ffffff',
-                        pointBorderWidth: 2,
-                        pointRadius: 5,
-                        pointHoverRadius: 7
+                        backgroundColor: backgroundColors,
+                        borderWidth: 0
                     }]
                 },
                 options: {
@@ -433,65 +430,66 @@
                     maintainAspectRatio: false,
                     plugins: {
                         legend: { 
-                            display: false 
-                        },
-                        tooltip: {
-                            backgroundColor: 'rgba(0, 0, 0, 0.8)',
-                            titleColor: '#ffffff',
-                            bodyColor: '#ffffff',
-                            callbacks: {
-                                label: function(context) {
-                                    return `Clientes: ${context.parsed.y.toLocaleString()}`;
-                                }
-                            }
-                        }
-                    },
-                    scales: {
-                        y: {
-                            beginAtZero: false,
-                            grid: {
-                                color: 'rgba(0, 0, 0, 0.1)',
-                                drawBorder: false
-                            },
-                            ticks: {
-                                color: '#666'
-                            },
-                            title: {
-                                display: true,
-                                text: 'Número de Clientes',
-                                color: '#666',
-                                font: {
-                                    weight: 'bold'
-                                }
-                            }
-                        },
-                        x: {
-                            grid: {
-                                display: false
-                            },
-                            ticks: {
-                                color: '#666'
-                            }
+                            position: 'bottom',
+                            labels: { padding: 20 }
                         }
                     }
                 }
             });
         }
-
-        // Actualizar tabla de clientes
+        
+        function createServicesChart(clients) {
+            const ctx = document.getElementById('servicesChart').getContext('2d');
+            
+            if (servicesChart) servicesChart.destroy();
+            
+            // Contar servicios
+            const services = {
+                'Agua': clients.filter(c => c.servicio_agua === true).length,
+                'Basura': clients.filter(c => c.servicio_basura === true).length,
+                'Alcantarillado': clients.filter(c => c.servicio_alcantarillado === true).length
+            };
+            
+            servicesChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(services),
+                    datasets: [{
+                        label: 'Clientes',
+                        data: Object.values(services),
+                        backgroundColor: ['#3b82f6', '#4A9D22', '#8b5cf6'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { stepSize: 1 }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // ==============================================
+        // ACTUALIZAR TABLA
+        // ==============================================
         function updateClientsTable(clients) {
             const tbody = document.getElementById('clients-tbody');
             
             if (clients.length === 0) {
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="6" class="px-6 py-12 text-center">
+                        <td colspan="8" class="px-6 py-12 text-center">
                             <div class="text-gray-500">
                                 <svg class="w-16 h-16 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
                                 </svg>
                                 <p class="text-lg font-semibold">No hay clientes con servicio de basura</p>
-                                <p class="text-sm mt-2">Los clientes aparecerán aquí cuando se activen en El Carmen o Guamalito</p>
+                                <p class="text-sm mt-2">Activa el servicio en clientes de El Carmen o Guamalito</p>
                             </div>
                         </td>
                     </tr>
@@ -500,35 +498,108 @@
             }
             
             tbody.innerHTML = clients.map(client => {
-                const barrioColor = client.barrio === 'El Carmen' ? 'text-blue-600' : 'text-purple-600';
-                const barrioBg = client.barrio === 'El Carmen' ? 'bg-blue-100' : 'bg-purple-100';
+                // Determinar colores según barrio
+                let barrioColor, barrioBg;
+                if (client.barrio === 'El Carmen') {
+                    barrioColor = 'text-blue-600';
+                    barrioBg = 'bg-blue-100';
+                } else if (client.barrio === 'Guamalito') {
+                    barrioColor = 'text-purple-600';
+                    barrioBg = 'bg-purple-100';
+                } else {
+                    barrioColor = 'text-gray-600';
+                    barrioBg = 'bg-gray-100';
+                }
+                
+                // Servicios activos
+                const servicios = [];
+                if (client.servicio_agua) servicios.push('💧');
+                if (client.servicio_basura) servicios.push('🗑️');
+                if (client.servicio_alcantarillado) servicios.push('🚰');
+                
+                // Formatear fecha
+                const fecha = client.fecha_alta ? 
+                    new Date(client.fecha_alta).toLocaleDateString('es-ES') : 
+                    '--/--/----';
                 
                 return `
                     <tr class="hover:bg-gray-50 transition duration-200">
-                        <td class="px-6 py-4 text-sm text-gray-900 font-medium">#${client.id}</td>
+                        <td class="px-6 py-4 text-sm font-medium text-gray-900">${client.id}</td>
                         <td class="px-6 py-4 text-sm font-semibold text-gray-900">${client.nombre || '-'}</td>
                         <td class="px-6 py-4">
                             <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ${barrioBg} ${barrioColor}">
-                                ${client.barrio}
+                                ${client.barrio || 'Sin barrio'}
                             </span>
                         </td>
                         <td class="px-6 py-4 text-sm text-gray-700">${client.direccion || '-'}</td>
                         <td class="px-6 py-4 text-sm text-gray-700">${client.telefono || '-'}</td>
                         <td class="px-6 py-4">
-                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-800">
-                                Activo
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ${client.activo ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">
+                                ${client.activo ? 'Activo' : 'Inactivo'}
                             </span>
                         </td>
+                        <td class="px-6 py-4 text-sm">
+                            <div class="flex space-x-1">
+                                ${servicios.join(' ')}
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 text-sm text-gray-700">${fecha}</td>
                     </tr>
                 `;
             }).join('');
         }
-
-        // Cargar datos al iniciar
+        
+        // ==============================================
+        // FUNCIONES ADICIONALES
+        // ==============================================
+        window.exportToCSV = function() {
+            if (allClientsData.length === 0) {
+                alert('No hay datos para exportar');
+                return;
+            }
+            
+            // Filtrar solo clientes con servicio de basura
+            const trashClients = allClientsData.filter(c => c.servicio_basura === true);
+            
+            // Crear CSV
+            const headers = ['ID', 'Nombre', 'Barrio', 'Dirección', 'Teléfono', 'Activo', 'Agua', 'Basura', 'Alcantarillado', 'Fecha Alta'];
+            const csvRows = [
+                headers.join(','),
+                ...trashClients.map(client => [
+                    client.id,
+                    `"${(client.nombre || '').replace(/"/g, '""')}"`,
+                    `"${(client.barrio || '').replace(/"/g, '""')}"`,
+                    `"${(client.direccion || '').replace(/"/g, '""')}"`,
+                    `"${client.telefono || ''}"`,
+                    client.activo ? 'Sí' : 'No',
+                    client.servicio_agua ? 'Sí' : 'No',
+                    client.servicio_basura ? 'Sí' : 'No',
+                    client.servicio_alcantarillado ? 'Sí' : 'No',
+                    client.fecha_alta || ''
+                ].join(','))
+            ];
+            
+            const csvString = csvRows.join('\n');
+            const blob = new Blob([csvString], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `clientes_basura_${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+        };
+        
+        // ==============================================
+        // INICIALIZACIÓN
+        // ==============================================
         document.addEventListener('DOMContentLoaded', function() {
-            console.log('Cargando dashboard de recolección de basura...');
+            console.log('🚀 Dashboard de basura iniciando...');
             loadTrashData();
+            
+            // Recargar automáticamente cada 2 minutos
+            setInterval(loadTrashData, 120000);
         });
+        
     </script>
 </body>
 </html>
